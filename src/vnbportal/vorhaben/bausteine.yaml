@@ -1,0 +1,193 @@
+# Netzbetreiber-neutrale Bausteine für `vnbportal <nb> plan`.
+#
+# `daten`: Angaben, die in mehreren Formularen vorkommen, einmal und portalneutral erfasst.
+#   Je Gruppe: titel, felder (key → label, typ, pflicht, einheit, auswahl) und punkte, die
+#   automatisch in die Checkliste kommen, sobald ein Vorhaben die Gruppe nutzt.
+# `punkte`: Checklistenpunkte. phase: vorbereiten | vor-ort | unterlagen | portal | abschluss.
+#   `daten` verweist auf Felder (gruppe.feld), die der Punkt liefert.
+# Module (z. B. operators/estw/vorhaben.yaml) wählen Gruppen und Punkte aus und ergänzen eigene.
+
+daten:
+  kunde:
+    titel: Kunde (Anschlussnutzer)
+    felder:
+      vorname: {label: Vorname, pflicht: true}
+      nachname: {label: Nachname bzw. Firma, pflicht: true}
+      strasse: {label: Straße und Hausnummer, pflicht: true}
+      plz: {label: PLZ, pflicht: true}
+      ort: {label: Ort, pflicht: true}
+      email: {label: E-Mail, pflicht: true}
+      telefon: {label: Telefon, pflicht: false}
+    punkte: [kundendaten]
+  bank:
+    titel: Bankverbindung des Kunden (Einspeisevergütung)
+    felder:
+      kontoinhaber: {label: Kontoinhaber, pflicht: true}
+      iban: {label: IBAN, pflicht: true}
+    punkte: [bankverbindung]
+  anlage:
+    titel: Anlagenanschrift (nur falls abweichend vom Kunden)
+    felder:
+      strasse: {label: Straße und Hausnummer, pflicht: false}
+      plz: {label: PLZ, pflicht: false}
+      ort: {label: Ort, pflicht: false}
+      flurstueck: {label: Gemarkung/Flurstück (ohne Hausnummer), pflicht: false}
+  netzanschluss:
+    titel: Netzanschluss
+    felder:
+      hak_sicherung_a: {label: Vorsicherung Hausanschlusskasten, typ: zahl, einheit: A, pflicht: true}
+      gleichzeitige_leistung_kw: {label: Gleichzeitig benötigte Leistung, typ: zahl, einheit: kW, pflicht: false}
+    punkte: [foto-hak]
+  zaehler:
+    titel: Zähler
+    felder:
+      nummer: {label: Zählernummer, pflicht: true}
+      stand_bezug: {label: Zählerstand Bezug (1.8.0), typ: zahl, einheit: kWh, pflicht: true}
+      stand_einspeisung: {label: Zählerstand Einspeisung (2.8.0), typ: zahl, einheit: kWh, pflicht: false}
+      ablesedatum: {label: Ablesedatum, typ: datum, pflicht: true}
+    punkte: [foto-zaehlerschrank, zaehlerstand]
+  pv:
+    titel: PV-Module
+    felder:
+      hersteller: {label: Modulhersteller, pflicht: true}
+      typ: {label: Modultyp, pflicht: true}
+      anzahl: {label: Anzahl Module, typ: zahl, pflicht: true}
+      leistung_wp: {label: Leistung je Modul, typ: zahl, einheit: Wp, pflicht: true}
+    punkte: [typenschild-module, datenblatt-module]
+  wechselrichter:
+    titel: Wechselrichter
+    felder:
+      hersteller: {label: Hersteller, pflicht: true}
+      typ: {label: Typ, pflicht: true}
+      anzahl: {label: Anzahl, typ: zahl, pflicht: true}
+      scheinleistung_kva: {label: Maximale Scheinleistung (SAmax), typ: zahl, einheit: kVA, pflicht: true}
+      wirkleistung_kw: {label: Maximale Wirkleistung (PAmax), typ: zahl, einheit: kW, pflicht: true}
+      zerez_id: {label: ZEREZ-ID Einheitenzertifikat, pflicht: true}
+      phase: {label: Angeschlossene Phase (nur einphasig), auswahl: [L1, L2, L3], pflicht: false}
+    punkte: [typenschild-wechselrichter, datenblatt-wechselrichter, einheitenzertifikat]
+  speicher:
+    titel: Speicher
+    felder:
+      hersteller: {label: Hersteller, pflicht: true}
+      typ: {label: Typ, pflicht: true}
+      kapazitaet_kwh: {label: Nutzbare Kapazität, typ: zahl, einheit: kWh, pflicht: true}
+      leistung_kw: {label: Entladeleistung, typ: zahl, einheit: kW, pflicht: true}
+      kopplung: {label: Kopplung, auswahl: [AC, DC], pflicht: true}
+      zerez_id: {label: ZEREZ-ID Speicher/Speicher-Wechselrichter, pflicht: true}
+      notstrom: {label: Notstrom-/Ersatzstromfunktion, typ: ja/nein, pflicht: false}
+    punkte: [typenschild-speicher, datenblatt-speicher]
+  na_schutz:
+    titel: NA-Schutz und Betriebsweise
+    felder:
+      art: {label: Art des NA-Schutzes, auswahl: [integriert, zentral], pflicht: true}
+      einspeisebegrenzung: {label: Wirkleistungsbegrenzung (z. B. 60 %, Nulleinspeisung), pflicht: false}
+    punkte: [funktionstest]
+  verbraucher:
+    titel: Steuerbare Verbrauchseinrichtung (§14a EnWG)
+    felder:
+      art: {label: Art, auswahl: [Wallbox, Wärmepumpe, Klimaanlage, Speicher], pflicht: true}
+      hersteller: {label: Hersteller, pflicht: true}
+      typ: {label: Typ, pflicht: true}
+      leistung_kw: {label: Nennleistung, typ: zahl, einheit: kW, pflicht: true}
+      modul_14a: {label: Modul nach §14a, auswahl: [Modul 1, Modul 2, Modul 3], pflicht: true}
+      steuerung: {label: Steuerung (Steuerbox, EMS, Direktsteuerung), pflicht: false}
+    punkte: [typenschild-verbraucher, datenblatt-verbraucher, modul-14a]
+  inbetriebnahme:
+    titel: Inbetriebnahme
+    felder:
+      datum: {label: Inbetriebsetzungsdatum, typ: datum, pflicht: true}
+      wunschtermin: {label: Wunschtermin Zählersetzung (Mo–Fr), typ: datum, pflicht: false}
+    punkte: [messprotokoll]
+  mastr:
+    titel: Marktstammdatenregister
+    felder:
+      see_nummer: {label: MaStR-Nummer der Einheit (SEE…), pflicht: false}
+    punkte: [mastr]
+
+punkte:
+  kundendaten:
+    phase: vorbereiten
+    text: Kundendaten aufnehmen (Name, Anschrift, E-Mail, Telefon)
+    daten: [kunde.vorname, kunde.nachname, kunde.strasse, kunde.plz, kunde.ort, kunde.email]
+  bankverbindung:
+    phase: vor-ort
+    text: Bankverbindung des Kunden für die Einspeisevergütung erfragen
+    daten: [bank.kontoinhaber, bank.iban]
+  vollmacht:
+    phase: vor-ort
+    text: Vollmacht bzw. Unterschrift des Kunden für die Anmeldung einholen
+  zustaendigkeit:
+    phase: vorbereiten
+    text: Zuständigen Netzbetreiber für die Anlagenadresse über vnbdigital bestätigen
+  foto-hak:
+    phase: vor-ort
+    text: Foto Hausanschlusskasten mit Vorsicherung
+    daten: [netzanschluss.hak_sicherung_a]
+  foto-zaehlerschrank:
+    phase: vor-ort
+    text: Foto Zählerschrank (geöffnet, gesamt) und Zählerplatz, freie Plätze notieren
+  zaehlerstand:
+    phase: vor-ort
+    text: Zählernummer und Zählerstände 1.8.0/2.8.0 mit Datum ablesen und fotografieren
+    daten: [zaehler.nummer, zaehler.stand_bezug, zaehler.ablesedatum]
+  typenschild-module:
+    phase: vor-ort
+    text: Foto Typenschild PV-Modul, Anzahl und Belegung notieren
+    daten: [pv.hersteller, pv.typ, pv.anzahl, pv.leistung_wp]
+  typenschild-wechselrichter:
+    phase: vor-ort
+    text: Foto Typenschild Wechselrichter (bei einphasig die Phase notieren)
+    daten: [wechselrichter.hersteller, wechselrichter.typ, wechselrichter.anzahl]
+  typenschild-speicher:
+    phase: vor-ort
+    text: Foto Typenschild Speicher
+    daten: [speicher.hersteller, speicher.typ]
+  typenschild-verbraucher:
+    phase: vor-ort
+    text: Foto Typenschild Wallbox/Wärmepumpe
+    daten: [verbraucher.hersteller, verbraucher.typ, verbraucher.leistung_kw]
+  datenblatt-module:
+    phase: unterlagen
+    text: Datenblatt PV-Modul
+  datenblatt-wechselrichter:
+    phase: unterlagen
+    text: Datenblatt Wechselrichter
+    daten: [wechselrichter.scheinleistung_kva, wechselrichter.wirkleistung_kw]
+  datenblatt-speicher:
+    phase: unterlagen
+    text: Datenblatt Speicher
+    daten: [speicher.kapazitaet_kwh, speicher.leistung_kw, speicher.kopplung]
+  datenblatt-verbraucher:
+    phase: unterlagen
+    text: Datenblatt Wallbox/Wärmepumpe
+  einheitenzertifikat:
+    phase: unterlagen
+    text: Einheitenzertifikate und NA-Schutz-Zertifikat (ZEREZ-IDs heraussuchen)
+    daten: [wechselrichter.zerez_id]
+  uebersichtsschaltplan:
+    phase: unterlagen
+    text: Übersichtsschaltplan erstellen
+  lageplan:
+    phase: unterlagen
+    text: Lageplan mit Anlagenstandort
+  modul-14a:
+    phase: vorbereiten
+    text: Modul nach §14a mit dem Kunden abstimmen und Steuerung festlegen
+    daten: [verbraucher.modul_14a]
+  funktionstest:
+    phase: vor-ort
+    text: Funktionstest NA-Schutz bzw. Energieflusssensor durchführen und dokumentieren
+    daten: [na_schutz.art]
+  messprotokoll:
+    phase: vor-ort
+    text: Erst- bzw. Inbetriebsetzungsprüfung (Isolation, Schleifenimpedanz, RCD) protokollieren
+    daten: [inbetriebnahme.datum]
+  einweisung:
+    phase: abschluss
+    text: Kunden einweisen, Unterlagen übergeben
+  mastr:
+    phase: abschluss
+    text: Kunde an MaStR-Registrierung erinnern (innerhalb eines Monats nach Inbetriebnahme)
+  ablage:
+    phase: abschluss
+    text: Vorgangsnummer, Nachweise und Screenshots in der Projektakte ablegen

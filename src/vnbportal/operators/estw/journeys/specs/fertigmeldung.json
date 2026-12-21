@@ -1,0 +1,251 @@
+{
+ "journey_id": "bde54430-af32-11f0-8266-2305e8c26a79",
+ "journey_name": "EA & VB - Portal/Prozess: Fertigmeldung nach §14a EnWG (Teil 6)",
+ "revision": 3,
+ "last_modified": "2025-12-02T11:02:11.545Z",
+ "steps": [
+  {
+   "index": 0,
+   "name": "Startseite",
+   "fields": [],
+   "consents": []
+  },
+  {
+   "index": 1,
+   "name": "Auswahl der Anlagenart",
+   "fields": [
+    {
+     "key": "Anlagenauswahl - Verbrauchsanlage",
+     "control": "MultichoiceControl",
+     "label": "Anlagenauswahl - Verbrauchsanlage",
+     "required": true,
+     "choices": [
+      "Ladeeinrichtung",
+      "Wärmepumpe",
+      "Anlagen zur Raumkühlung",
+      "Speicher"
+     ],
+     "multiple": true
+    },
+    {
+     "key": "Ladeeinrichtung - Hersteller",
+     "control": "Control",
+     "label": "Hersteller",
+     "required": true
+    },
+    {
+     "key": "Ladeeinrichtung - Typ",
+     "control": "Control",
+     "label": "Typ",
+     "required": true
+    },
+    {
+     "key": "Ladeeinrichtung - Datum technische Inbetriebnahme",
+     "control": "DatePickerControl",
+     "label": "Technische Inbetriebnahme",
+     "required": true
+    },
+    {
+     "key": "Ladeeinrichtung - Angemeldete Netzanschlussleistung in kW",
+     "control": "EntityAttributeControl",
+     "label": "Ladeeinrichtung - Gesamtwert - Elektrische Gesamtleistung (in kW)",
+     "required": true,
+     "prefilled": true,
+     "read_only": true
+    },
+    {
+     "key": "Ladeeinrichtung - Netzanschlussleistung noch aktuell",
+     "control": "Control",
+     "label": "Ist die Netzanschlussleistung weiterhin korrekt oder hat sich diese verändert?",
+     "required": false,
+     "choices": [
+      "Ja",
+      "Nein"
+     ]
+    },
+    {
+     "key": "Ladeeinrichtung - Veränderte Netzanschlussleistung in kW",
+     "control": "NumberInputControl",
+     "label": "Veränderte Netzanschlussleistung (in kW)",
+     "required": true,
+     "unit": "kw"
+    },
+    {
+     "key": "Wärmepumpe - Hersteller",
+     "control": "Control",
+     "label": "Hersteller",
+     "required": true
+    },
+    {
+     "key": "Wärmepumpe - Typ",
+     "control": "Control",
+     "label": "Typ",
+     "required": true
+    },
+    {
+     "key": "Wärmepumpe - Datum technische Inbetriebnahme",
+     "control": "DatePickerControl",
+     "label": "Technische Inbetriebnahme",
+     "required": true
+    },
+    {
+     "key": "Wärmepumpe - Angemeldete Netzanschlussleistung in kW",
+     "control": "EntityAttributeControl",
+     "label": "Wärmepumpe - Gesamtwert - Maximale Netzbezugsleistung (in kW)",
+     "required": true,
+     "prefilled": true,
+     "read_only": true
+    },
+    {
+     "key": "Wärmepumpe - Netzanschlussleistung noch aktuell",
+     "control": "Control",
+     "label": "Ist die Netzanschlussleistung weiterhin korrekt oder hat sich diese verändert?",
+     "required": false,
+     "choices": [
+      "Ja",
+      "Nein"
+     ]
+    },
+    {
+     "key": "Wärmepumpe - Veränderte Netzanschlussleistung in kW",
+     "control": "NumberInputControl",
+     "label": "Veränderte Netzanschlussleistung (in kW)",
+     "required": true,
+     "unit": "kw"
+    },
+    {
+     "key": "Anlagen zur Raumkühlung - Hersteller",
+     "control": "Control",
+     "label": "Hersteller",
+     "required": true
+    },
+    {
+     "key": "Anlagen zur Raumkühlung - Typ",
+     "control": "Control",
+     "label": "Typ",
+     "required": true
+    },
+    {
+     "key": "Anlagen zur Raumkühlung - Datum technische Inbetriebnahme",
+     "control": "DatePickerControl",
+     "label": "Technische Inbetriebnahme",
+     "required": true
+    },
+    {
+     "key": "Anlagen zur Raumkühlung - Angemeldete Netzanschlussleistung in kW",
+     "control": "EntityAttributeControl",
+     "label": "Raumkühlung - Gesamtwert - Elektrische Gesamtleistung (in kW)",
+     "required": true,
+     "prefilled": true,
+     "read_only": true
+    },
+    {
+     "key": "Anlagen zur Raumkühlung - Netzanschlussleistung noch aktuell",
+     "control": "Control",
+     "label": "Ist die Netzanschlussleistung weiterhin korrekt oder hat sich diese verändert?",
+     "required": false,
+     "choices": [
+      "Ja",
+      "Nein"
+     ]
+    },
+    {
+     "key": "Anlagen zur Raumkühlung - Veränderte Netzanschlussleistung in kW",
+     "control": "NumberInputControl",
+     "label": "Veränderte Netzanschlussleistung (in kW)",
+     "required": true,
+     "unit": "kw"
+    },
+    {
+     "key": "Speicher - Hersteller",
+     "control": "Control",
+     "label": "Hersteller",
+     "required": true
+    },
+    {
+     "key": "Speicher - Typ",
+     "control": "Control",
+     "label": "Typ",
+     "required": true
+    },
+    {
+     "key": "Speicher - Datum technische Inbetriebnahme",
+     "control": "DatePickerControl",
+     "label": "Technische Inbetriebnahme",
+     "required": true
+    },
+    {
+     "key": "Speicher - Angemeldete Netzanschlussleistung in kW",
+     "control": "EntityAttributeControl",
+     "label": "Speicher - Wirkleistung (in kW)",
+     "required": true,
+     "prefilled": true,
+     "read_only": true
+    },
+    {
+     "key": "Speicher - Netzanschlussleistung noch aktuell",
+     "control": "Control",
+     "label": "Ist die Netzanschlussleistung weiterhin korrekt oder hat sich diese verändert?",
+     "required": false,
+     "choices": [
+      "Ja",
+      "Nein"
+     ]
+    },
+    {
+     "key": "Speicher - Netzanschlussleistung in kW",
+     "control": "NumberInputControl",
+     "label": "Veränderte Netzanschlussleistung (in kW)",
+     "required": true,
+     "unit": "kw"
+    },
+    {
+     "key": "Angabe zum Ausnahmetatbestand inklusive Begründung",
+     "control": "Control",
+     "label": "Angabe zum Ausnahmetatbestand inklusive Begründung",
+     "required": false
+    }
+   ],
+   "consents": []
+  },
+  {
+   "index": 2,
+   "name": "Betreiber der Verbrauchseinrichtung",
+   "fields": [
+    {
+     "key": "Betreiber steuerbare Verbrauchseinrichtung",
+     "control": "Control",
+     "label": "Betreiber steuerbare Verbrauchseinrichtung",
+     "required": true,
+     "choices": [
+      "LetztverbraucherIn (AnschlussnutzerIn)",
+      "AnschlussnehmerIn"
+     ]
+    }
+   ],
+   "consents": []
+  },
+  {
+   "index": 3,
+   "name": "Zusammenfassung",
+   "fields": [
+    {
+     "key": "Anmerkung InstallateurIn",
+     "control": "Control",
+     "label": "Ihre Nachricht an uns",
+     "required": false
+    }
+   ],
+   "consents": [
+    "Einwilligung - Datenschutzerklärung",
+    "Allgemeine Bedingungen zur steuVE"
+   ]
+  },
+  {
+   "index": 4,
+   "name": "Abschluss",
+   "fields": [],
+   "consents": []
+  }
+ ]
+}
