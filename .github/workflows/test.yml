@@ -17,6 +17,8 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: uv sync
+      - run: uvx ruff check
+      - run: uvx ruff format --check
       - run: uv run pytest --cov=vnbportal --cov-report=term-missing --cov-report=xml --cov-fail-under=80
       - name: Coverage summary
         if: always()

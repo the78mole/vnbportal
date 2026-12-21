@@ -4,18 +4,19 @@ from __future__ import annotations
 
 import getpass
 import json
-from datetime import datetime
+from datetime import UTC, datetime
 from importlib import resources
 from typing import Any, ClassVar
 
+from vnbportal.capture import Capture
 from vnbportal.exceptions import NotSupportedError, VnbportalError
 from vnbportal.operators.estw.auth import login as cognito_login
 from vnbportal.operators.estw.auth import refresh as cognito_refresh
 from vnbportal.operators.estw.client import EstwClient
-from vnbportal.operators.estw.journeys.fields import build_template, extract_spec, require_valid
 from vnbportal.operators.estw.formatting import flatten_requests, format_result, render_requests
+from vnbportal.operators.estw.journeys.fields import build_template, extract_spec, require_valid
 from vnbportal.operators.estw.tokens import TokenSet, TokenStore
-from vnbportal.plugins import Context, Operator, Result
+from vnbportal.plugins import Confirm, Context, Operator, Result
 
 USERNAME_ALIASES = ("ESTW_EMAIL",)
 PASSWORD_ALIASES = ("ESTW_PASSWORD",)
@@ -113,7 +114,7 @@ class EstwOperator(Operator):
         store = self._store(ctx)
         tokens = store.load()
         if tokens is None:
-            raise VnbportalError("Nicht eingeloggt - zuerst 'vnbportal estw login' ausfuehren.")
+            raise VnbportalError("Nicht eingeloggt - zuerst 'vnbportal estw login' ausführen.")
 
         def relogin(expired: TokenSet) -> TokenSet:
             username = ctx.config.get("username", *USERNAME_ALIASES)
@@ -122,7 +123,7 @@ class EstwOperator(Operator):
                 return cognito_login(username, password)
             if username:
                 return cognito_refresh(expired, username=username)
-            raise VnbportalError("Token abgelaufen - 'vnbportal estw login' erneut ausfuehren.")
+            raise VnbportalError("Token abgelaufen - 'vnbportal estw login' erneut ausführen.")
 
         return EstwClient(tokens, on_token_expired=relogin, token_store=store)
 
@@ -187,7 +188,7 @@ class EstwOperator(Operator):
                 live_error = exc
         note = f" (live nicht möglich: {live_error})" if live_error else ""
         if cache.exists():
-            stamp = datetime.fromtimestamp(cache.stat().st_mtime).strftime("%Y-%m-%d %H:%M")
+            stamp = datetime.fromtimestamp(cache.stat().st_mtime, tz=UTC).astimezone().strftime("%Y-%m-%d %H:%M")
             return json.loads(cache.read_text()), f"Cache vom {stamp}{note}"
         spec = bundled_spec(process)
         if spec is not None:
@@ -206,11 +207,25 @@ class EstwOperator(Operator):
         spec, source = self.load_spec(ctx, process)
         return Result(data={"quelle": source, **spec})
 
-    def submit(self, ctx, process, vorgang, data, *, dry_run, capture, confirm) -> Result:
+    def submit(
+        self,
+        ctx: Context,
+        process: str,
+        vorgang: str | None,
+        data: dict[str, Any],
+        *,
+        dry_run: bool,
+        capture: Capture | None,
+        confirm: Confirm,
+    ) -> Result:
         spec, source = self.load_spec(ctx, process)
         current = str(data.get("vorgang") or "")
         if vorgang and (not current or current.startswith("<")):
             data = {**data, "vorgang": vorgang}
+        elif vorgang and current != vorgang:
+            raise VnbportalError(
+                f"Vorgangsnummer widersprüchlich: Kommandozeile {vorgang}, Eingabedatei {current}. Bitte eine korrigieren."
+            )
         require_valid(data, spec)
         if capture is not None:
             capture.write_json({"prozess": process, "quelle": source, "eingabe": data}, step="eingabe")

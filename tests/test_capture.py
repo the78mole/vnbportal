@@ -1,5 +1,5 @@
 import json
-from datetime import datetime
+from datetime import UTC, datetime
 
 from vnbportal.capture import Capture, redact
 
@@ -10,7 +10,7 @@ def test_naming_and_counter(tmp_path):
         operator="estw",
         process="e.8",
         vorgang="ESTW-1234",
-        now=datetime(2026, 12, 21, 19, 5),
+        now=datetime(2026, 12, 21, 19, 5, tzinfo=UTC),
     )
     first = cap.write_bytes(b"png", "png")
     second = cap.write_json({"a": 1}, step="Zusammenfassung")
@@ -37,3 +37,23 @@ def test_write_json_is_redacted(tmp_path):
     cap = Capture(tmp_path, operator="estw", process="e.8")
     path = cap.write_json({"password": "x", "ok": True})
     assert json.loads(path.read_text()) == {"password": "***", "ok": True}
+
+
+def test_capture_rejects_unknown_placeholder_and_sanitizes(tmp_path):
+    import pytest
+
+    from vnbportal.exceptions import ConfigError
+
+    with pytest.raises(ConfigError, match="Platzhalter"):
+        Capture(str(tmp_path / "{kunde}"), operator="estw", process="e.8")
+    cap = Capture(str(tmp_path / "{vorgang}"), operator="estw", process="e.8", vorgang="../..")
+    assert cap.directory.parent == tmp_path
+
+
+def test_redact_jwt_and_header_pairs():
+    from vnbportal.capture import REDACTED, redact
+
+    jwt = "eyJhbGciOiJ.eyJzdWIiOiIx.c2lnbmF0dXJl"
+    out = redact({"headers": [["authorization", "xyz"], ["accept", "json"]], "note": f"token {jwt} drin"})
+    assert out["headers"] == [["authorization", REDACTED], ["accept", "json"]]
+    assert jwt not in out["note"]

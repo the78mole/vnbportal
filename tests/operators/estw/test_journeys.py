@@ -106,7 +106,7 @@ def test_extract_spec():
     assert anlage["fields"][0]["choices"] == ["Integriert", "Zentral"]
     assert anlage["fields"][1]["unit"] == "kW"
     assert anlage["fields"][2]["read_only"] is True
-    datum, zentral, plan, speicher = details["fields"]
+    datum, zentral, plan, _speicher = details["fields"]
     assert datum["label"] == "Datum der Inbetriebsetzung"
     assert zentral["condition"] == "Art = Zentral"
     assert plan["control"] == "UploadPanelControl"
@@ -143,6 +143,13 @@ def test_validate_template_and_filled():
         "Details": {"Datum": "2026-12-10", "Plan": ["plan.pdf"]},
     }
     assert validate(filled, s) == []
+
+    # Pflichtfelder dürfen nicht einfach fehlen; ein übersprungener Schritt wird auf null gesetzt
+    missing = {"vorgang": "ESTW-1234", "Anlage": {"Art": "Integriert"}}
+    errors = validate(missing, s)
+    assert "Anlage / Leistung: Pflichtfeld fehlt" in errors
+    assert "Details / Datum: Pflichtfeld fehlt" in errors
+    assert validate({**missing, "Anlage": {"Art": "Integriert", "Leistung": 4}, "Details": None}, s) == []
 
     bad = {
         "vorgang": "ESTW-1234",
@@ -214,8 +221,7 @@ def test_template_live_and_cache(ctx, monkeypatch):
 
 def test_submit_dry_run_validates(ctx, tmp_path):
     op = EstwOperator()
-    spec_steps = {s["name"] for s in bundled_spec("fertigmeldung")["steps"]}
-    data = {name: {} for name in list(spec_steps)[:1]}
+    data = {s["name"]: None for s in bundled_spec("fertigmeldung")["steps"]}
     result = op.submit(ctx, "fertigmeldung", "ESTW-1234", data, dry_run=True, capture=None, confirm=None)
     assert result.data["gueltig"] is True
     assert "Nichts gesendet" in result.text
@@ -229,5 +235,6 @@ def test_submit_writes_capture(ctx, tmp_path):
     from vnbportal.capture import Capture
 
     cap = Capture(tmp_path / "ablage", operator="estw", process="e.8")
-    EstwOperator().submit(ctx, "e.8", "ESTW-1234", {}, dry_run=True, capture=cap, confirm=None)
+    data = {s["name"]: None for s in bundled_spec("e.8")["steps"]}
+    EstwOperator().submit(ctx, "e.8", "ESTW-1234", data, dry_run=True, capture=cap, confirm=None)
     assert cap.written[0].name.endswith("_estw_e.8_01_eingabe.json")

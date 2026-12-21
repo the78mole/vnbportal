@@ -8,12 +8,13 @@ im Cache ab (`~/.cache/vnbportal/<nb>/session.json`, 0600). Bot-Schutz wird nie 
 
 from __future__ import annotations
 
-import os
+import json
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 from vnbportal.exceptions import VnbportalError
+from vnbportal.paths import write_private
 
 INSTALL_HINT = "Playwright fehlt: uv tool install 'vnbportal[browser]' und einmal 'playwright install chromium'"
 
@@ -48,9 +49,7 @@ def interactive_login(
         if not is_logged_in(page):
             browser.close()
             raise VnbportalError("Anmeldung nicht erkannt, Sitzung nicht gespeichert")
-        session_path.parent.mkdir(parents=True, exist_ok=True)
-        context.storage_state(path=str(session_path))
-        os.chmod(session_path, 0o600)
+        write_private(session_path, json.dumps(context.storage_state()))
         browser.close()
     return session_path
 

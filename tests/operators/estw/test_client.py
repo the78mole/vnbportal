@@ -203,3 +203,12 @@ def test_context_manager_closes_http_client():
     with EstwClient(_tokens()) as client:
         assert client.tokens.access_token == "valid-id-token"
     assert client._http.is_closed
+
+
+@respx.mock
+def test_connection_error_becomes_client_error():
+    from vnbportal.operators.estw.exceptions import EstwClientError
+
+    respx.post(f"{DEFAULT_BASE_URL}/v2/portal/entity:search").mock(side_effect=httpx.ConnectError("offline"))
+    with pytest.raises(EstwClientError, match="Verbindung"):
+        EstwClient(_tokens()).list_requests()

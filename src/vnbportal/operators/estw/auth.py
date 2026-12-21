@@ -37,7 +37,7 @@ def login(email: str, password: str) -> TokenSet:
     try:
         user.authenticate(password=password)
     except (SMSMFAChallengeException, SoftwareTokenMFAChallengeException) as exc:
-        raise AuthenticationError("Login erfordert MFA - wird von diesem Client (noch) nicht unterstuetzt.") from exc
+        raise AuthenticationError("Login erfordert MFA - wird von diesem Client (noch) nicht unterstützt.") from exc
     except Exception as exc:
         raise AuthenticationError(f"Login fehlgeschlagen: {exc}") from exc
 

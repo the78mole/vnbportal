@@ -62,13 +62,18 @@ def read_secret(ref: str, settings: dict[str, Any] | None = None, *, http: httpx
     client = http or httpx.Client(timeout=15.0)
     try:
         response = client.get(url, headers=headers)
+    except httpx.HTTPError as exc:
+        raise ConfigError(f"Vault nicht erreichbar ({exc.__class__.__name__})") from exc
     finally:
         if http is None:
             client.close()
     if response.status_code != 200:
         # Antworttext nicht ausgeben: könnte Teile des Secrets oder Policies enthalten.
         raise ConfigError(f"Vault-Abruf {mount}/{path} fehlgeschlagen (HTTP {response.status_code})")
-    data = (response.json().get("data") or {}).get("data") or {}
+    try:
+        data = (response.json().get("data") or {}).get("data") or {}
+    except (ValueError, AttributeError) as exc:
+        raise ConfigError(f"Vault-Antwort für {mount}/{path} ist kein KV-v2-Secret") from exc
     if field not in data:
         raise ConfigError(f"Feld {field!r} fehlt in {mount}/{path}")
     return str(data[field])

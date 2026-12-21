@@ -13,24 +13,34 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from vnbportal.exceptions import ConfigError
+
 REDACTED = "***"
-_SENSITIVE_KEY = re.compile(r"authorization|token|password|passwort|cookie|secret|upload_url|signature", re.I)
-_SENSITIVE_VALUE = re.compile(r"X-Amz-(Signature|Credential|Security-Token)=|^Bearer\s", re.I)
+_SENSITIVE_KEY = re.compile(
+    r"authorization|token|password|passwort|cookie|secret|upload_url|signature|session", re.IGNORECASE
+)
+_SENSITIVE_VALUE = re.compile(r"X-Amz-(Signature|Credential|Security-Token)=|^Bearer\s", re.IGNORECASE)
+_JWT = re.compile(r"eyJ[\w-]{5,}\.[\w-]{5,}\.[\w-]*")
 
 
 def redact(obj: Any) -> Any:
     """Kopie von `obj` ohne Tokens, Cookies, Passwörter und presigned URLs."""
     if isinstance(obj, dict):
         return {k: (REDACTED if _SENSITIVE_KEY.search(str(k)) else redact(v)) for k, v in obj.items()}
-    if isinstance(obj, list):
+    if isinstance(obj, list | tuple):
+        # Header als Paare [name, wert]
+        if len(obj) == 2 and isinstance(obj[0], str) and _SENSITIVE_KEY.search(obj[0]):
+            return [obj[0], REDACTED]
         return [redact(v) for v in obj]
-    if isinstance(obj, str) and _SENSITIVE_VALUE.search(obj):
-        return REDACTED
+    if isinstance(obj, str):
+        if _SENSITIVE_VALUE.search(obj):
+            return REDACTED
+        return _JWT.sub(REDACTED, obj)
     return obj
 
 
 def _slug(text: str) -> str:
-    return re.sub(r"[^\w.\-]+", "-", text).strip("-")
+    return re.sub(r"[^\w.\-]+", "-", text).strip("-.")
 
 
 class Capture:
@@ -45,11 +55,19 @@ class Capture:
     ) -> None:
         self.operator = operator
         self.process = process
-        self.started = now or datetime.now()
+        self.started = now or datetime.now().astimezone()
         template = str(directory)
-        resolved = template.format(
-            date=self.started.strftime("%Y-%m-%d"), nb=operator, process=process, vorgang=vorgang or "ohne-vorgang"
-        )
+        try:
+            resolved = template.format(
+                date=self.started.strftime("%Y-%m-%d"),
+                nb=operator,
+                process=_slug(process),
+                vorgang=_slug(vorgang or "") or "ohne-vorgang",
+            )
+        except (KeyError, IndexError, ValueError) as exc:
+            raise ConfigError(
+                f"Ablageordner {template!r}: unbekannter Platzhalter {exc} (erlaubt: {{date}} {{nb}} {{process}} {{vorgang}})"
+            ) from exc
         self.directory = Path(resolved).expanduser()
         self._counter = 0
         self.written: list[Path] = []

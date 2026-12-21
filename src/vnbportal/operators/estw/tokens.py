@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import json
-import os
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from vnbportal.operators.estw._jwt import decode_jwt_payload
-from vnbportal.paths import cache_dir
+from vnbportal.operators.estw.exceptions import AuthenticationError
+from vnbportal.paths import cache_dir, write_private
 
 DEFAULT_TOKEN_PATH = cache_dir("estw") / "tokens.json"
 
@@ -52,13 +52,15 @@ class TokenStore:
     def load(self) -> TokenSet | None:
         if not self.path.exists():
             return None
-        data = json.loads(self.path.read_text())
-        return TokenSet(**data)
+        try:
+            return TokenSet(**json.loads(self.path.read_text()))
+        except (ValueError, TypeError) as exc:
+            raise AuthenticationError(
+                f"Token-Cache {self.path} ist beschädigt - 'vnbportal estw login' erneut ausführen."
+            ) from exc
 
     def save(self, tokens: TokenSet) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps(asdict(tokens)))
-        os.chmod(self.path, 0o600)
+        write_private(self.path, json.dumps(asdict(tokens)))
 
     def clear(self) -> None:
         self.path.unlink(missing_ok=True)

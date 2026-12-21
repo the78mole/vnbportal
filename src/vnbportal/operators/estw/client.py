@@ -20,7 +20,7 @@ from typing import Any, Self
 import httpx
 
 from vnbportal.operators.estw._jwt import decode_jwt_payload
-from vnbportal.operators.estw.exceptions import ApiError, AuthenticationError
+from vnbportal.operators.estw.exceptions import ApiError, AuthenticationError, EstwClientError
 from vnbportal.operators.estw.tokens import TokenSet, TokenStore
 
 DEFAULT_BASE_URL = "https://customer-portal-api.sls.epilot.io"
@@ -104,16 +104,22 @@ class EstwClient:
 
         headers = kwargs.pop("headers", {})
         headers["Authorization"] = f"Bearer {self._tokens.access_token}"
-        response = self._http.request(method, path, headers=headers, **kwargs)
+        response = self._request(method, path, headers=headers, **kwargs)
 
         if response.status_code == 401 and self._on_token_expired is not None:
             self._renew()
             headers["Authorization"] = f"Bearer {self._tokens.access_token}"
-            response = self._http.request(method, path, headers=headers, **kwargs)
+            response = self._request(method, path, headers=headers, **kwargs)
 
         if response.is_error:
             raise ApiError(response.status_code, response.text)
         return response
+
+    def _request(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
+        try:
+            return self._http.request(method, path, **kwargs)
+        except httpx.HTTPError as exc:
+            raise EstwClientError(f"Verbindung zum Portal fehlgeschlagen ({exc.__class__.__name__}: {exc})") from exc
 
     def request(self, method: str, path: str, **kwargs: Any) -> Any:
         response = self._send(method, path, **kwargs)

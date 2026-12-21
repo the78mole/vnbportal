@@ -40,7 +40,7 @@ NO_VALUE = {
 """Anzeige- und Navigationselemente."""
 
 CONSENT = "ConsentsControl"
-PLACEHOLDER = re.compile(r"^<(Pflicht|bedingt Pflicht|optional): .*>$", re.S)
+PLACEHOLDER = re.compile(r"^<(Pflicht|bedingt Pflicht|optional): .*>$", re.DOTALL)
 
 
 def _rich_text(value: Any) -> Any:
@@ -223,8 +223,9 @@ def build_template(spec: dict[str, Any], *, operator: str, process: str, source:
             "revision": spec.get("revision"),
             "stand": spec.get("last_modified"),
             "hinweis": (
-                "Platzhalter <…> ersetzen. Optionale Felder und Felder übersprungener Schritte "
-                "dürfen entfernt werden. Bestätigungen werden beim Absenden einzeln abgefragt."
+                "Platzhalter <…> ersetzen. Optionale Felder dürfen entfernt werden. Einen Schritt, "
+                "den das Portal überspringt, auf null setzen. Bestätigungen werden beim Absenden "
+                "einzeln abgefragt."
             ),
             "bestaetigungen": [c for step in spec["steps"] for c in step["consents"]],
         },
@@ -256,6 +257,8 @@ def validate(data: dict[str, Any], spec: dict[str, Any]) -> list[str]:
         if name not in steps:
             errors.append(f"Unbekannter Schritt {name!r}")
             continue
+        if values is None:  # bewusst übersprungen
+            continue
         if not isinstance(values, dict):
             errors.append(f"{name}: erwartet ein Objekt mit Feldern")
             continue
@@ -281,6 +284,14 @@ def validate(data: dict[str, Any], spec: dict[str, Any]) -> list[str]:
                     float(str(value).replace(",", "."))
                 except ValueError:
                     errors.append(f"{name} / {key}: keine Zahl")
+    for step in spec["steps"]:
+        name = step["name"]
+        if name in data and data[name] is None:
+            continue
+        given = data.get(name) if isinstance(data.get(name), dict) else {}
+        for field in step["fields"]:
+            if _strictly_required(field) and not field.get("read_only") and field["key"] not in given:
+                errors.append(f"{name} / {field['key']}: Pflichtfeld fehlt")
     vorgang = data.get("vorgang")
     if vorgang is None or is_placeholder(vorgang):
         errors.append("vorgang: Vorgangsnummer fehlt")

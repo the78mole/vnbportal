@@ -137,9 +137,23 @@ def test_tasks_all_and_single(op, ctx):
     assert "t-e8" in op.tasks(ctx, "ESTW-1234").text
 
 
+def _all_skipped(process):
+    return {step["name"]: None for step in estw_operator.bundled_spec(process)["steps"]}
+
+
 def test_submit_not_implemented_yet(ctx):
+    data = _all_skipped("e.8")
     with pytest.raises(VnbportalError, match="noch nicht"):
-        EstwOperator().submit(ctx, "e.8", "ESTW-1234", {}, dry_run=False, capture=None, confirm=lambda q, e: False)
+        EstwOperator().submit(ctx, "e.8", "ESTW-1234", data, dry_run=False, capture=None, confirm=lambda q, e: False)
+
+
+def test_submit_rejects_conflicting_vorgang(ctx):
+    data = {**_all_skipped("e.8"), "vorgang": "ESTW-1234"}
+    with pytest.raises(VnbportalError, match="widersprüchlich"):
+        EstwOperator().submit(ctx, "e.8", "ESTW-1235", data, dry_run=True, capture=None, confirm=None)
+    assert EstwOperator().submit(ctx, "e.8", "ESTW-1234", data, dry_run=True, capture=None, confirm=None).data[
+        "gueltig"
+    ]
 
 
 def test_login_without_credentials_noninteractive(ctx):
