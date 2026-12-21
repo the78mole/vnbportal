@@ -12,6 +12,7 @@ implementiert nur die Befehle, die sein Portal kann. Nicht implementierte Befehl
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from importlib.metadata import EntryPoint, entry_points
@@ -54,6 +55,7 @@ class Context:
     config: OperatorConfig
     cache_dir: Path
     interactive: bool = True
+    headed: bool = False
     extra: dict[str, Any] = field(default_factory=dict)
 
 
@@ -61,6 +63,12 @@ class Operator:
     name: ClassVar[str] = ""
     title: ClassVar[str] = ""
     processes: ClassVar[tuple[str, ...]] = ()
+    transport: ClassVar[str] = "http"
+    """`http`: direkte HTTP-Requests. `browser`: Playwright (Extra `vnbportal[browser]`),
+    headless oder mit `--headed` sichtbar."""
+    login_mode: ClassVar[str] = "http"
+    """`http`: Login ohne Browser (API, Formular-POST). `interactive`: Der Mensch meldet sich
+    grafisch im Browser an (Bot-Schutz, Captcha, 2FA); das Modul übernimmt danach die Sitzung."""
 
     def login(self, ctx: Context) -> Result:
         raise NotSupportedError(f"{self.name}: login nicht unterstützt")
@@ -80,6 +88,10 @@ class Operator:
     def schema(self, ctx: Context, process: str) -> Result:
         raise NotSupportedError(f"{self.name}: Eingabe-Schema für {process} noch nicht vorhanden")
 
+    def template(self, ctx: Context, process: str) -> Result:
+        """JSON mit Platzhaltern für alle Felder des Prozesses (Eingabe für `submit -f`)."""
+        raise NotSupportedError(f"{self.name}: kein Template für {process}")
+
     def submit(
         self,
         ctx: Context,
@@ -92,6 +104,13 @@ class Operator:
         confirm: Confirm,
     ) -> Result:
         raise NotSupportedError(f"{self.name}: Absenden von {process} noch nicht implementiert")
+
+
+def normalize_process(process: str) -> str:
+    """`E.8`, `e8`, `E8` → `e.8`; sonst klein geschrieben."""
+    value = process.strip().lower()
+    match = re.fullmatch(r"e\.?(\d)", value)
+    return f"e.{match.group(1)}" if match else value
 
 
 def available_operators() -> dict[str, EntryPoint]:

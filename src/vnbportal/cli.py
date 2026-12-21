@@ -8,9 +8,13 @@
     vnbportal estw tasks [ESTW-1234]
     vnbportal estw documents
     vnbportal estw schema e.8
+    vnbportal estw template e.8 [-o e8.json]
+    vnbportal -n estw -p E.8 -t [-o e8.json]           # Kurzform für template
+    vnbportal -n bayernwerk -p e.8 --recording-prompt  # Prompt für eine Aufnahme
     vnbportal estw submit e.8 ESTW-1234 -f e8.yaml [--capture DIR] [--senden]
 
-`-j/--json` und `--config` stehen vor dem Kommando. `submit` ist standardmäßig ein Dry-Run;
+`-j/--json` und `--config` stehen vor dem Kommando. Gibt es für Netzbetreiber oder Prozess
+kein Template, gibt `template` einen Recording-Prompt aus (Exit-Code 3). `submit` ist standardmäßig ein Dry-Run;
 echt abgeschickt wird nur mit `--senden` und nach Eingabe der Vorgangsnummer.
 """
 
@@ -27,9 +31,20 @@ import yaml
 from vnbportal import __version__
 from vnbportal.capture import Capture
 from vnbportal.config import Config
-from vnbportal.exceptions import VnbportalError
+from vnbportal.exceptions import NotSupportedError, VnbportalError
 from vnbportal.paths import cache_dir
-from vnbportal.plugins import PROCESSES, Context, Operator, Result, available_operators, load_operator
+from vnbportal.plugins import (
+    PROCESSES,
+    Context,
+    Operator,
+    Result,
+    available_operators,
+    load_operator,
+    normalize_process,
+)
+from vnbportal.recording import recording_prompt
+
+EXIT_NO_TEMPLATE = 3
 
 
 def confirm_by_typing(question: str, expected: str) -> bool:
@@ -67,7 +82,8 @@ def _emit(args: argparse.Namespace, result: Result) -> None:
 
 
 def run_operator_command(args: argparse.Namespace, operator: Operator, config: Config) -> Result:
-    ctx = Context(config=config.operator(operator.name), cache_dir=cache_dir(operator.name))
+    headed = args.headed or operator.login_mode == "interactive" and args.op_command == "login"
+    ctx = Context(config=config.operator(operator.name), cache_dir=cache_dir(operator.name), headed=headed)
     command = args.op_command
     if command == "login":
         return operator.login(ctx)
@@ -79,6 +95,8 @@ def run_operator_command(args: argparse.Namespace, operator: Operator, config: C
         return operator.tasks(ctx, args.vorgang)
     if command == "documents":
         return operator.documents(ctx)
+    if command == "template":
+        return operator.template(ctx, args.process)
     if command == "schema":
         _check_process(operator, args.process)
         return operator.schema(ctx, args.process)
@@ -116,6 +134,10 @@ def _add_operator_parser(sub: argparse._SubParsersAction, name: str, help_text: 
     q = ops.add_parser("tasks", help="Offene Aufgaben (alle Vorgänge oder einer)")
     q.add_argument("vorgang", nargs="?")
     ops.add_parser("documents", help="Eigene Dokumente auflisten")
+    q = ops.add_parser("template", help="JSON mit Platzhaltern für alle Felder eines Prozesses")
+    q.add_argument("process")
+    q.add_argument("-o", "--output", help="In Datei schreiben statt auf stdout")
+    q.add_argument("--recording-prompt", action="store_true", help="Recording-Prompt statt Template ausgeben")
     q = ops.add_parser("schema", help="Eingabe-Schema eines Prozesses ausgeben")
     q.add_argument("process", help=f"Prozess ({', '.join(PROCESSES)})")
     q = ops.add_parser("submit", help="Prozess einreichen (Standard: Dry-Run)")
@@ -131,8 +153,15 @@ def build_parser(operator_names: dict[str, str]) -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="vnbportal", description="Client für Installateurportale von Netzbetreibern")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     parser.add_argument("-j", "--json", action="store_true", help="JSON statt Text ausgeben")
+    parser.add_argument("--headed", action="store_true", help="Browser-Module mit sichtbarem Fenster ausführen")
     parser.add_argument("--config", help="Pfad zur Konfiguration (Standard ~/.config/vnbportal/config.yaml)")
-    sub = parser.add_subparsers(dest="command", required=True)
+    short = parser.add_argument_group("Kurzform für Templates")
+    short.add_argument("-n", "--nb", help="Netzbetreiber-Kürzel, z. B. estw")
+    short.add_argument("-p", "--prozess", help="Prozess, z. B. E.8 (Groß-/Kleinschreibung egal)")
+    short.add_argument("-t", "--template", action="store_true", help="Template (JSON mit Platzhaltern) ausgeben")
+    short.add_argument("-o", "--output", help="Template in Datei schreiben")
+    short.add_argument("--recording-prompt", action="store_true", help="Recording-Prompt ausgeben")
+    sub = parser.add_subparsers(dest="command")
     sub.add_parser("operators", help="Installierte Netzbetreiber-Module auflisten")
     c = sub.add_parser("config", help="Konfiguration anzeigen")
     c.add_argument("action", choices=["show", "path"])
@@ -141,16 +170,61 @@ def build_parser(operator_names: dict[str, str]) -> argparse.ArgumentParser:
     return parser
 
 
+def template_or_prompt(
+    nb: str, process: str, *, output: str | None, force_prompt: bool, config: Config, entry_points: dict
+) -> int:
+    """Template ausgeben; gibt es kein Modul/Template, den Recording-Prompt (Exit-Code 3)."""
+    process = normalize_process(process)
+    operator = load_operator(entry_points[nb]) if nb in entry_points else None
+    login_mode = operator.login_mode if operator else None
+    reason = ""
+    if operator is None:
+        reason = "kein Modul installiert"
+    elif process not in operator.processes:
+        reason = f"Prozess unbekannt, das Modul kennt: {', '.join(operator.processes) or '-'}"
+    elif not force_prompt:
+        ctx = Context(config=config.operator(nb), cache_dir=cache_dir(nb))
+        try:
+            result = operator.template(ctx, process)
+        except NotSupportedError as exc:
+            reason = str(exc)
+        else:
+            text = json.dumps(result.data, indent=2, ensure_ascii=False)
+            if output:
+                Path(output).write_text(text + "\n")
+                print(f"Template geschrieben: {output}", file=sys.stderr)
+            else:
+                print(text)
+            return 0
+    print(recording_prompt(nb, process, reason=reason, capture=config.capture_dir, login_mode=login_mode))
+    return 0 if force_prompt and not reason else EXIT_NO_TEMPLATE
+
+
 def main(argv: list[str] | None = None) -> int:
     entry_points = available_operators()
     parser = build_parser({name: f"Netzbetreiber {name}" for name in entry_points})
     args = parser.parse_args(argv)
     try:
+        if args.command is None:
+            if not (args.nb and args.prozess and (args.template or args.recording_prompt)):
+                parser.error("Kommando fehlt (oder Kurzform -n <nb> -p <prozess> -t)")
+            config = Config.load(args.config)
+            return template_or_prompt(
+                args.nb,
+                args.prozess,
+                output=args.output,
+                force_prompt=args.recording_prompt,
+                config=config,
+                entry_points=entry_points,
+            )
         if args.command == "operators":
             if not entry_points:
                 print("Keine Netzbetreiber-Module installiert.")
             for name, ep in entry_points.items():
-                print(f"{name}\t{ep.value}")
+                operator = load_operator(ep)
+                print(
+                    f"{name}\tTransport: {operator.transport}\tLogin: {operator.login_mode}\t{', '.join(operator.processes)}\t{ep.value}"
+                )
             return 0
         config = Config.load(args.config)
         if args.command == "config":
@@ -166,6 +240,17 @@ def main(argv: list[str] | None = None) -> int:
                 }
                 print(yaml.safe_dump(shown, allow_unicode=True, sort_keys=False).rstrip())
             return 0
+        if getattr(args, "process", None):
+            args.process = normalize_process(args.process)
+        if args.op_command == "template":
+            return template_or_prompt(
+                args.operator,
+                args.process,
+                output=args.output,
+                force_prompt=args.recording_prompt,
+                config=config,
+                entry_points=entry_points,
+            )
         operator = load_operator(entry_points[args.operator])
         _emit(args, run_operator_command(args, operator, config))
     except VnbportalError as exc:

@@ -35,12 +35,37 @@ vnbportal estw requests [-s]
 vnbportal estw show ESTW-0000 [-w]
 vnbportal estw tasks [ESTW-0000]             # offene Aufgaben
 vnbportal estw documents
-vnbportal estw submit e.8 ESTW-0000 -f e8.yaml --capture ~/Kunden/{vorgang}/portal   # Dry-Run
+vnbportal -n estw -p E.8 -t -o e8.json       # Template: JSON mit Platzhaltern für alle Felder
+vnbportal estw template e.8                  # dasselbe als Unterbefehl
+vnbportal estw submit e.8 ESTW-0000 -f e8.json --capture ~/Kunden/{vorgang}/portal   # Dry-Run: prüft die Eingaben
 vnbportal -j estw requests                   # JSON statt Text
 ```
 
 `submit` ist ohne `--senden` immer ein Dry-Run. Mit `--senden` muss die Vorgangsnummer
 eingetippt werden, ohne Terminal wird nie gesendet.
+
+### Templates und Recording
+
+Ablauf: **Template holen → ausfüllen (z. B. durch Claude) → `submit` als Dry-Run → Freigabe.**
+Das Template enthält je Schritt alle Felder mit Platzhaltern wie
+`"<Pflicht: Maximale Scheinleistung (in kVA) (Zahl in kva)>"`, Auswahlwerte, Einheiten,
+Datumsformat und Bedingungen (`nur falls …`). Bestätigungshaken stehen nicht darin, die werden
+beim Absenden einzeln abgefragt. `submit` prüft gegen dieselbe Feldbeschreibung. Für ESTW
+kommt sie live aus der Journey-Konfiguration (wenn eingeloggt), sonst aus dem Cache oder dem
+gebündelten Stand (E.8, Fertigmeldung, Zählermeldung).
+
+Gibt es für Netzbetreiber oder Prozess noch kein Modul bzw. Template, gibt der Befehl stattdessen
+einen **Recording-Prompt** aus (Exit-Code 3): eine Anleitung für Claude, den Prozess einmal mit
+Mitschnitt im Portal durchzuspielen und daraus ein Modul zu bauen. Mit `--recording-prompt`
+lässt er sich auch für vorhandene Module erzwingen.
+
+### Transport und Login
+
+Jedes Modul gibt `transport` (`http` = direkte Requests, `browser` = Playwright) und
+`login_mode` (`http` oder `interactive`) an, `vnbportal operators` zeigt beides. Bei
+`interactive` (Bot-Schutz, Captcha, 2FA, z. B. Bayernwerk) öffnet `login` ein sichtbares
+Fenster, der Mensch meldet sich an, der Client übernimmt die Sitzung. `--headed` zeigt
+Browser-Module sichtbar. Playwright ist optional: `uv tool install 'vnbportal[browser]'`.
 
 ## Konfiguration
 

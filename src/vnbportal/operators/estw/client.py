@@ -24,6 +24,7 @@ from vnbportal.operators.estw.exceptions import ApiError, AuthenticationError
 from vnbportal.operators.estw.tokens import TokenSet, TokenStore
 
 DEFAULT_BASE_URL = "https://customer-portal-api.sls.epilot.io"
+JOURNEY_CONFIG_URL = "https://journey-config.sls.epilot.io/v1/journey/configuration/{journey_id}?source=journey"
 DEFAULT_DOMAIN = "installateurportal2-erlangen.ecp.epilot.io"
 """Sent as the `domain` param on endpoints that need it (e.g. `pages`) - identifies
 the portal instance to the (multi-tenant) epilot backend."""
@@ -223,3 +224,11 @@ class EstwClient:
             **body,
         }
         return self.search_entities("file", **params)
+
+    # --- Journeys (Formulare der Portal-Prozesse) ---------------------------------------
+    def get_journey_config(self, journey_id: str) -> Any:
+        """Konfiguration einer Journey (Schritte, Felder, Regeln) vom journey-config-Dienst.
+
+        Gleicher Bearer (Cognito-id_token) wie für die Portal-API, nur anderer Host.
+        """
+        return self.get(JOURNEY_CONFIG_URL.format(journey_id=journey_id))

@@ -139,7 +139,7 @@ def test_tasks_all_and_single(op, ctx):
 
 def test_submit_not_implemented_yet(ctx):
     with pytest.raises(VnbportalError, match="noch nicht"):
-        EstwOperator().submit(ctx, "e.8", "ESTW-1234", {}, dry_run=True, capture=None, confirm=lambda q, e: False)
+        EstwOperator().submit(ctx, "e.8", "ESTW-1234", {}, dry_run=False, capture=None, confirm=lambda q, e: False)
 
 
 def test_login_without_credentials_noninteractive(ctx):

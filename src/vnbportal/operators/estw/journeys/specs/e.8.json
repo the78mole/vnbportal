@@ -1,0 +1,472 @@
+{
+ "journey_id": "8a45a110-af32-11f0-b064-0d60f38f56ba",
+ "journey_name": "EA & VB - Portal/Prozess: E8 Inbetriebnahmeprotokoll für Erzeugungsanlagen und/oder Speicher (Teil 7)",
+ "revision": 15,
+ "last_modified": "2026-11-24T11:06:40.548Z",
+ "steps": [
+  {
+   "index": 0,
+   "name": "Startseite",
+   "fields": [
+    {
+     "key": "Erzeugungsanlage - Angemeldeter Anlagentyp",
+     "control": "EntityAttributeControl",
+     "label": "Erzeugungsanlage - Anlagentyp",
+     "required": true,
+     "prefilled": true,
+     "read_only": true,
+     "choices": [
+      "PV-Anlage",
+      "KWK-Anlage",
+      "Biomasse-Anlage",
+      "Windkraft-Anlage",
+      "Sonstige Anlage",
+      "Wasserkraft-Anlage"
+     ]
+    }
+   ],
+   "consents": []
+  },
+  {
+   "index": 1,
+   "name": "Erzeugungsanlage - Technische Angaben",
+   "fields": [
+    {
+     "key": "Anmeldedaten Module",
+     "control": "EntityAttributeControl",
+     "label": "PV - Gesamtmodulleistung (in kWp)",
+     "required": false,
+     "prefilled": true,
+     "read_only": true,
+     "condition": "Erzeugungsanlage - Angemeldeter Anlagentyp = PV-Anlage"
+    },
+    {
+     "key": "Anmeldedaten",
+     "control": "EntityAttributeControl",
+     "label": "PV - Gesamtleistung Wechselrichter (in kVA)",
+     "required": false,
+     "prefilled": true,
+     "read_only": true,
+     "condition": "Erzeugungsanlage - Angemeldeter Anlagentyp = PV-Anlage"
+    },
+    {
+     "key": "Anmeldedaten Sonstige",
+     "control": "EntityAttributeControl",
+     "label": "Generator - Scheinleistung (in kVA)",
+     "required": false,
+     "prefilled": true,
+     "read_only": true,
+     "condition": "Erzeugungsanlage - Angemeldeter Anlagentyp IN KWK-Anlage oder Biomasse-Anlage oder Windkraft-Anlage oder Sonstige Anlage oder Wasserkraft-Anlage"
+    },
+    {
+     "key": "Datenabgleich",
+     "control": "Control",
+     "label": "Ist die Netzeinspeiseleistung weiterhin korrekt, oder hat sich diese verändert?",
+     "required": false,
+     "choices": [
+      "Ja, die Netzeinspeiseleistung ist weiterhin korrekt",
+      "Nein, die Netzeinspeiseleistung hat sich verändert"
+     ]
+    },
+    {
+     "key": "Maximale Scheinleistung in kVA",
+     "control": "NumberInputControl",
+     "label": "Maximale Scheinleistung (in kVA)",
+     "required": true,
+     "unit": "kva"
+    },
+    {
+     "key": "Maximale Wirkleistung in kW",
+     "control": "NumberInputControl",
+     "label": "Maximale Wirkleistung (in kW)",
+     "required": true,
+     "unit": "kw"
+    },
+    {
+     "key": "PV- Anlage - Installierte Modulleistung in kWp",
+     "control": "NumberInputControl",
+     "label": "Installierte Modulleistung (in kWp)",
+     "required": true,
+     "unit": "kwp",
+     "condition": "Erzeugungsanlage - Angemeldeter Anlagentyp = PV-Anlage"
+    }
+   ],
+   "consents": []
+  },
+  {
+   "index": 2,
+   "name": "Besondere gesetzliche Vorgaben",
+   "fields": [
+    {
+     "key": "Übereinstimmung Anlagenaufbau und E2 und oder E3",
+     "control": "Control",
+     "label": "Es liegt eine Übereinstimmung des Anlagenaufbaus und des Datenblattes E2 und/oder E3 vor.",
+     "required": true,
+     "boolean": true
+    },
+    {
+     "key": "Vorinbetriebsetzungs- und Inbetriebsetzungprüfung sind erfolgt",
+     "control": "Control",
+     "label": "Vorinbetriebsetzungs- und Inbetriebsetzungprüfung sind erfolgt.",
+     "required": true,
+     "boolean": true
+    },
+    {
+     "key": "Wirkleistungsbegrenzung auf 60 Prozent",
+     "control": "Control",
+     "label": "Hiermit bestätige ich, dass die maximale Wirkleistungseinspeisung der EEG-Anlage auf 60 % der installierten Leistung am Netzverknüpfungspunkt gemäß § 9 Abs. 2 EEG 2023 reduziert wurde.",
+     "required": true,
+     "boolean": true,
+     "condition": "Erzeugungsanlage - Angemeldeter Anlagentyp = PV-Anlage"
+    },
+    {
+     "key": "Eingabe der reduzierten Wirkleistung",
+     "control": "NumberInputControl",
+     "label": "Eingestellter Wirkleistungswert am Netzverknüpfungspunkt (in kW)",
+     "required": true,
+     "unit": "kw",
+     "condition": "Erzeugungsanlage - Angemeldeter Anlagentyp = PV-Anlage"
+    }
+   ],
+   "consents": []
+  },
+  {
+   "index": 3,
+   "name": "Anlage nach VDE-AR-N 4105 - Funktionstest und NA-Schutz",
+   "fields": [
+    {
+     "key": "Funktionstest PAVE-Überwachung erfolgreich durchgeführt",
+     "control": "Control",
+     "label": "Funktionstest PAV,E-Überwachung erfolgreich durchgeführt.",
+     "required": false,
+     "boolean": true
+    },
+    {
+     "key": "Eingestelle Wirkleistung in kW",
+     "control": "NumberInputControl",
+     "label": "Eingestelle Wirkleistung PAV,E (in kW)",
+     "required": true,
+     "unit": "kw",
+     "condition": "Funktionstest PAVE-Überwachung erfolgreich durchgeführt = true"
+    },
+    {
+     "key": "Verwendetes Gerät zur PAVE-Überwachung - ZEREZ-ID",
+     "control": "Control",
+     "label": "Verwendetes Gerät zur PAV,E-Überwachung - ZEREZ-ID",
+     "required": true,
+     "condition": "Funktionstest PAVE-Überwachung erfolgreich durchgeführt = true"
+    },
+    {
+     "key": "Funktionstest Energieflusssensor erfolgreich durchgeführt",
+     "control": "Control",
+     "label": "Der Funktionstest des Energieflusssensors wurde erfolgreich durchgeführt.",
+     "required": true,
+     "boolean": true
+    },
+    {
+     "key": "Art des NA-Schutzes",
+     "control": "Control",
+     "label": "Welcher NA-Schutz liegt vor?",
+     "required": true,
+     "choices": [
+      "Integrierter NA-Schutz",
+      "Zentraler NA-Schutz"
+     ]
+    },
+    {
+     "key": "Integrierter NA-Schutz - Hersteller",
+     "control": "Control",
+     "label": "Hersteller",
+     "required": true,
+     "condition": "Art des NA-Schutzes = Integrierter NA-Schutz"
+    },
+    {
+     "key": "Integrierter NA-Schutz - Typ",
+     "control": "Control",
+     "label": "Typ",
+     "required": true,
+     "condition": "Art des NA-Schutzes = Integrierter NA-Schutz"
+    },
+    {
+     "key": "Integrierter NA-Schutz - ZEREZ-ID",
+     "control": "Control",
+     "label": "Großbuchstaben und Ziffern mit Bindestrichen verwenden",
+     "required": true,
+     "condition": "Art des NA-Schutzes = Integrierter NA-Schutz"
+    },
+    {
+     "key": "Integrierter NA-Schutz - Spannungssteigerungsschutz in V",
+     "control": "NumberInputControl",
+     "label": "Spannungssteigerungsschutz (in V)",
+     "required": true,
+     "unit": "v",
+     "condition": "Art des NA-Schutzes = Integrierter NA-Schutz"
+    },
+    {
+     "key": "Zentraler NA-Schutz - Hersteller",
+     "control": "Control",
+     "label": "Hersteller",
+     "required": true,
+     "condition": "Art des NA-Schutzes = Zentraler NA-Schutz"
+    },
+    {
+     "key": "Zentraler NA-Schutz - Typ",
+     "control": "Control",
+     "label": "Typ",
+     "required": true,
+     "condition": "Art des NA-Schutzes = Zentraler NA-Schutz"
+    },
+    {
+     "key": "Zentraler NA-Schutz - ZEREZ-ID",
+     "control": "Control",
+     "label": "Großbuchstaben und Ziffern mit Bindestrichen verwenden",
+     "required": true,
+     "condition": "Art des NA-Schutzes = Zentraler NA-Schutz"
+    },
+    {
+     "key": "Zentraler NA-Schutz - Spannungssteigerungsschutz in V",
+     "control": "NumberInputControl",
+     "label": "Spannungssteigerungsschutz (in V)",
+     "required": true,
+     "unit": "v",
+     "condition": "Art des NA-Schutzes = Zentraler NA-Schutz"
+    },
+    {
+     "key": "Zentraler NA-Schutz - Auslösetest erfolgreich",
+     "control": "Control",
+     "label": "Auslösetest Zentraler NA-Schutz - Kuppelschalter erfolgreich durchgeführt.",
+     "required": false,
+     "boolean": true,
+     "condition": "Art des NA-Schutzes = Zentraler NA-Schutz"
+    },
+    {
+     "key": "Zentraler NA-Schutz - Auslösekreis erfolgreich",
+     "control": "Control",
+     "label": "Auslösekreis Zentraler NA-Schutz - Kuppelschalter nach Ruhestromprinzip ausgeführt und geprüft.",
+     "required": false,
+     "boolean": true,
+     "condition": "Art des NA-Schutzes = Zentraler NA-Schutz"
+    }
+   ],
+   "consents": []
+  },
+  {
+   "index": 4,
+   "name": "Anlage nach VDE-AR-N 4105 - Symmetriebedingungen",
+   "fields": [
+    {
+     "key": "Einhaltung der Symmetriebedingungen ",
+     "control": "Control",
+     "label": "Die Symmetriebedingung wird eingehalten",
+     "required": true,
+     "choices": [
+      "Drehstrom oder 3-phasiger Generator",
+      "Aufteilung 1-phasiger Generatoren",
+      "Unsymmetrie auf 4,6 kVA begrenzt"
+     ]
+    },
+    {
+     "key": "Vorhandene Erzeugungseinheiten L1 in kVA",
+     "control": "NumberInputControl",
+     "label": "L1 (in kVA)",
+     "required": false,
+     "unit": "kva",
+     "condition": "Einhaltung der Symmetriebedingungen  = Aufteilung 1-phasiger Generatoren"
+    },
+    {
+     "key": "Vorhandene Erzeugungseinheiten L2 in kVA",
+     "control": "NumberInputControl",
+     "label": "L2 (in kVA)",
+     "required": false,
+     "unit": "kva",
+     "condition": "Einhaltung der Symmetriebedingungen  = Aufteilung 1-phasiger Generatoren"
+    },
+    {
+     "key": "Vorhandene Erzeugungseinheiten L3 in kVA",
+     "control": "NumberInputControl",
+     "label": "L3 (in kVA)",
+     "required": false,
+     "unit": "kva",
+     "condition": "Einhaltung der Symmetriebedingungen  = Aufteilung 1-phasiger Generatoren"
+    },
+    {
+     "key": "Neue Erzeugungseinheiten L1 in kVA",
+     "control": "NumberInputControl",
+     "label": "L1 (in kVA)",
+     "required": true,
+     "unit": "kva",
+     "condition": "Einhaltung der Symmetriebedingungen  = Aufteilung 1-phasiger Generatoren"
+    },
+    {
+     "key": "Neue Erzeugungseinheiten L2 in kVA",
+     "control": "NumberInputControl",
+     "label": "L2 (in kVA)",
+     "required": true,
+     "unit": "kva",
+     "condition": "Einhaltung der Symmetriebedingungen  = Aufteilung 1-phasiger Generatoren"
+    },
+    {
+     "key": "Neue Erzeugungseinheiten L3 in kVA",
+     "control": "NumberInputControl",
+     "label": "L3 (in kVA)",
+     "required": true,
+     "unit": "kva",
+     "condition": "Einhaltung der Symmetriebedingungen  = Aufteilung 1-phasiger Generatoren"
+    }
+   ],
+   "consents": []
+  },
+  {
+   "index": 5,
+   "name": "Anlage nach VDE-AR-N 4105 - Blindleistungsbereitstellung",
+   "fields": [
+    {
+     "key": "Verfahren zur Blindleistungsbereitstellung",
+     "control": "Control",
+     "label": "Welches Verfahren zur Blindleistungsbereitstellung nach Vorgabe des Netzbetreibers ist eingestellt?",
+     "required": true,
+     "choices": [
+      "ESTW-Standard, cos (P)-Standard-Kennlinie",
+      "Q(U)-Standard-Kennlinie",
+      "fester Verschiebungsfaktor cos"
+     ]
+    },
+    {
+     "key": "Fester Verschiebungsfaktor cos phi",
+     "control": "NumberInputControl",
+     "label": "Fester Verschiebungsfaktor cos phi",
+     "required": true,
+     "condition": "Verfahren zur Blindleistungsbereitstellung = fester Verschiebungsfaktor cos"
+    }
+   ],
+   "consents": []
+  },
+  {
+   "index": 6,
+   "name": "Registrierung Marktstammdatenregister",
+   "fields": [
+    {
+     "key": "Heimspeicher verbaut",
+     "control": "Control",
+     "label": "Wird ein Heimspeicher mit verbaut? ",
+     "required": true,
+     "choices": [
+      "Ja",
+      "Nein"
+     ]
+    },
+    {
+     "key": "SEE Erzeugungsanlage",
+     "control": "Control",
+     "label": "SEE Erzeugungsanlage",
+     "required": false
+    },
+    {
+     "key": "SEE Speicher",
+     "control": "Control",
+     "label": " SEE Speicher",
+     "required": false,
+     "condition": "Heimspeicher verbaut = Ja"
+    }
+   ],
+   "consents": []
+  },
+  {
+   "index": 7,
+   "name": "Inbetriebsetzungsdatum",
+   "fields": [
+    {
+     "key": "Datum Inbetriebsetzung",
+     "control": "DatePickerControl",
+     "label": "Wann erfolgt/e die Inbetriebsetzung nach EEG/KWKG?",
+     "required": true
+    },
+    {
+     "key": "Wiederinbetriebnahme",
+     "control": "Control",
+     "label": "Wiederinbetriebnahme einer bestehenden EZA (war vorher bereits aktiv und wurde vorübergehend abgebaut)",
+     "required": false,
+     "boolean": true
+    },
+    {
+     "key": "Anlagenumzug von anderem Netzgebiet",
+     "control": "Control",
+     "label": "Bei Anlagenumzug aus einem anderem Netzgebiet (also nicht ESTW-Netzgebiet)",
+     "required": false,
+     "boolean": true
+    },
+    {
+     "key": "Datum Inbetriebnahme bei Anlagenumzug oder Wiederinbetriebnahme",
+     "control": "DatePickerControl",
+     "label": "Wann erfolgte die Erstinbetriebsetzung nach EEG? Bei Anlagenumzug (von einem anderen Netzgebiet) bitte Nachweis des anderen Netzbetreibers hinzufügen!",
+     "required": true,
+     "condition": "Wiederinbetriebnahme = true"
+    },
+    {
+     "key": "Upload Nachweis fremder Netzbetreiber",
+     "control": "UploadPanelControl",
+     "label": "Bestätigung vom fremden Netzbetreiber (mit IBS-Datum & ehem. Anlagenstandort)",
+     "required": true,
+     "condition": "Anlagenumzug von anderem Netzgebiet = true"
+    }
+   ],
+   "consents": []
+  },
+  {
+   "index": 8,
+   "name": "Upload erforderlicher Dokumente",
+   "fields": [
+    {
+     "key": "Upload Übersichtsschaltplan",
+     "control": "UploadPanelControl",
+     "label": "Bitte laden Sie hier den Übersichtsschaltplan (einpolig) hoch.",
+     "required": true
+    },
+    {
+     "key": "Upload Zählerschrank",
+     "control": "UploadPanelControl",
+     "label": "Bitte laden Sie hier ein Bild des Zählerschranks (Komplettansicht) hoch.",
+     "required": true
+    },
+    {
+     "key": "Weitere Dokumente hochladen",
+     "control": "Control",
+     "label": "Ich möchte weitere Dokumente hochladen.",
+     "required": false,
+     "boolean": true
+    },
+    {
+     "key": "Upload weiterer Dokumente",
+     "control": "UploadPanelControl",
+     "label": "Sie können hier bis zu 5 weitere Dokumente hochladen.",
+     "required": true,
+     "condition": "Weitere Dokumente hochladen = true"
+    }
+   ],
+   "consents": []
+  },
+  {
+   "index": 9,
+   "name": "Zusammenfassung",
+   "fields": [
+    {
+     "key": "Anmerkung InstallateurIn",
+     "control": "Control",
+     "label": "Ihre Nachricht an uns",
+     "required": false
+    }
+   ],
+   "consents": [
+    "Einwilligung - Einhaltung Vorgaben VDE",
+    "Einwilligung - Datenschutzerklärung",
+    "Einwilligung - Antrag korrekt"
+   ]
+  },
+  {
+   "index": 10,
+   "name": "Abschluss",
+   "fields": [],
+   "consents": []
+  }
+ ]
+}

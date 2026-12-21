@@ -39,16 +39,32 @@ vnbportal <nb> requests [-s]               # eigene Vorgänge
 vnbportal <nb> show <Vorgang> [-w]         # Stammdaten bzw. Workflow
 vnbportal <nb> tasks [<Vorgang>]           # offene, uns zugewiesene Aufgaben
 vnbportal <nb> documents
-vnbportal <nb> submit <prozess> <Vorgang> -f daten.yaml [--capture DIR] [--senden]
+vnbportal -n <nb> -p <prozess> -t [-o datei.json]   # Template mit Platzhaltern
+vnbportal <nb> submit <prozess> <Vorgang> -f datei.json [--capture DIR] [--senden]
 vnbportal -j …                             # JSON statt Text
 ```
 
 - `submit` ist ohne `--senden` immer ein Dry-Run. Mit `--senden` fragt die CLI die
   Vorgangsnummer zur Bestätigung ab; ohne Terminal wird nie gesendet.
+- **Ablauf: Template holen → ausfüllen → `submit` als Dry-Run → Freigabe → `submit --senden`.**
+  Beim Ausfüllen nur Platzhalter `<…>` ersetzen, Auswahlwerte exakt übernehmen, Zahlen mit
+  Punkt, Datum `JJJJ-MM-TT`, Uploads als Dateipfade. Felder mit `nur falls …` nur ausfüllen,
+  wenn die Bedingung zutrifft, sonst löschen. Bestätigungen nie eintragen.
+- Gibt `template` statt JSON einen **Recording-Prompt** aus (Exit-Code 3), gibt es für den
+  Netzbetreiber/Prozess noch kein Modul: dem Prompt folgen, um es zu bauen.
 - Prozess-Kürzel: `anmeldung`, `netzanschluss`, `e.1`–`e.8`, `zaehlermeldung`, `fertigmeldung`.
   Welches Modul was kann, steht in der jeweiligen Detail-Datei.
 - Konfiguration: `~/.config/vnbportal/config.yaml`, Passwörter als
   `vault:<mount>/<pfad>#<feld>` (HashiCorp Vault/OpenBao), siehe `docs/architecture.md`.
+
+## Welcher Browser?
+
+- **Claude arbeitet selbst im Portal oder nimmt einen Prozess auf:** das echte Chrome des
+  Menschen über Claude in Chrome, nicht der eingebaute Browser der Desktop-App.
+- **Der Client `vnbportal`:** direkte HTTP-Requests (`transport: http`) oder Playwright
+  (`transport: browser`, headless oder `--headed`). Bei `login_mode: interactive` (Bot-Schutz,
+  Captcha, z. B. Bayernwerk) öffnet `login` ein sichtbares Fenster, der Mensch meldet sich an,
+  der Client übernimmt die Sitzung. Bot-Schutz nie umgehen.
 
 ## Nachweise ablegen (Screenshots, Zusammenfassung)
 

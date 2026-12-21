@@ -49,7 +49,8 @@ def test_version(capsys):
 
 def test_operators_lists_builtin_estw(capsys):
     assert cli.main(["operators"]) == 0
-    assert "estw\tvnbportal.operators.estw:EstwOperator" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert out.startswith("estw\t") and "vnbportal.operators.estw:EstwOperator" in out
 
 
 def test_operators_none(monkeypatch, capsys):

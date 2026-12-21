@@ -1,8 +1,9 @@
 # Bayernwerk Netz – mein.Auftragsportal (mAP) und e-fix
 
 Detail-Datei zum Skill `vnbportal`. Kürzel: `bayernwerk`. Noch kein Modul in `vnbportal`;
-das Portal läuft auf Salesforce hinter einer Cloudflare-Prüfung, ein Modul braucht daher
-einen Browser (Playwright).
+das Portal läuft auf Salesforce hinter einer Cloudflare-Prüfung. Ein Modul wird daher
+`login_mode: interactive` (sichtbares Fenster, der Mensch meldet sich an) und vermutlich
+`transport: browser` (Playwright).
 
 | Portal | Zweck | URL |
 |--------|-------|-----|

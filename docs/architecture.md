@@ -89,3 +89,53 @@ Regeln:
   zeigt Verweise und `***`.
 
 Umgesetzt: `vnbportal/config.py`, `vault.py`, `capture.py`, `plugins.py`, `cli.py`.
+
+## Templates und Recording-Prompt
+
+`vnbportal <nb> template <prozess> [-o datei.json]` bzw. die Kurzform
+`vnbportal -n <nb> -p <prozess> -t` (Prozess ohne Rücksicht auf Groß-/Kleinschreibung, `E8` =
+`e.8`) gibt ein JSON mit Platzhaltern für alle Felder aus:
+
+```json
+{
+  "_meta": {"nb": "estw", "prozess": "e.8", "quelle": "gebündeltes Schema", "revision": 15,
+            "bestaetigungen": ["Einwilligung - Einhaltung Vorgaben VDE", "…"]},
+  "vorgang": "<Pflicht: Vorgangsnummer, z. B. ESTW-1234>",
+  "<Schritt>": {
+    "<Feld-Key>": "<Pflicht: Beschriftung (Zahl in kva)>",
+    "<Feld-Key>": "<bedingt Pflicht: Beschriftung (Text; nur falls Art des NA-Schutzes = Zentraler NA-Schutz)>",
+    "<Upload-Feld>": ["<optional: Beschriftung (Dateipfad)>"]
+  }
+}
+```
+
+- Präfixe: `Pflicht`, `bedingt Pflicht` (nur wenn der Schritt/Block angezeigt wird),
+  `optional`. Vorbefüllte, schreibgeschützte Felder fehlen; änderbare vorbefüllte Felder sind
+  `optional`.
+- Bestätigungshaken sind keine Felder (nur unter `_meta.bestaetigungen` aufgezählt).
+- `submit -f` prüft gegen dieselbe Feldbeschreibung: unbekannte Schritte/Felder, offene
+  Pflicht-Platzhalter, Auswahlwerte, Datum `JJJJ-MM-TT`, Zahlen.
+- Fehlt Modul oder Template, kommt auf stdout ein **Recording-Prompt** (`vnbportal/recording.py`)
+  und Exit-Code 3. `--recording-prompt` erzwingt ihn.
+
+Der Recording-Prompt ist für Claude geschrieben: Aufnahme im **echten Chrome des Menschen über
+Claude in Chrome** (nicht der eingebaute Browser der Desktop-App), Login/Captcha macht der
+Mensch, Mitschnitt per Fetch/XHR-Hook bzw. `read_network_requests`, Screenshots je Seite nach
+dem Namensschema, nie absenden ohne Freigabe, Mitschnitte nur lokal und geschwärzt. Ergebnis:
+Modul, Feldbeschreibung, Template, Doku, anonymisierte Tests.
+
+## Transport und Login je Modul
+
+| Einstellung | Werte | Bedeutung |
+|---|---|---|
+| `transport` | `http` | direkte HTTP-Requests (z. B. ESTW/epilot) |
+| | `browser` | Playwright, headless oder mit `--headed` sichtbar; Extra `vnbportal[browser]` |
+| `login_mode` | `http` | Login ohne Browser (API, Formular, Cognito) |
+| | `interactive` | grafische Anmeldung durch den Menschen (Bot-Schutz wie Cloudflare, Captcha, 2FA) |
+
+Bei `login_mode = "interactive"` öffnet `vnbportal <nb> login` immer ein **sichtbares**
+Playwright-Fenster (`vnbportal.browser.interactive_login`). Der Mensch meldet sich an, der
+Client speichert Cookies/Storage unter `~/.cache/vnbportal/<nb>/session.json` (0600) und nutzt
+die Sitzung danach (`open_session`, headless oder `--headed`). Bot-Schutz wird nie automatisch
+gelöst. Claude in Chrome ist nur für die Arbeit von Claude selbst im Portal und für Aufnahmen
+gedacht, nicht für den Client.

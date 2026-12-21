@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import getpass
+import json
+from datetime import datetime
+from importlib import resources
 from typing import Any, ClassVar
 
-from vnbportal.exceptions import VnbportalError
+from vnbportal.exceptions import NotSupportedError, VnbportalError
 from vnbportal.operators.estw.auth import login as cognito_login
 from vnbportal.operators.estw.auth import refresh as cognito_refresh
 from vnbportal.operators.estw.client import EstwClient
+from vnbportal.operators.estw.journeys.fields import build_template, extract_spec, require_valid
 from vnbportal.operators.estw.formatting import flatten_requests, format_result, render_requests
 from vnbportal.operators.estw.tokens import TokenSet, TokenStore
 from vnbportal.plugins import Context, Operator, Result
@@ -17,6 +21,24 @@ USERNAME_ALIASES = ("ESTW_EMAIL",)
 PASSWORD_ALIASES = ("ESTW_PASSWORD",)
 
 OPEN_STATUSES = ("ASSIGNED", "IN_PROGRESS")
+
+JOURNEYS: dict[str, str] = {
+    "anmeldung": "c12ddf80-af32-11f0-8266-2305e8c26a79",
+    "netzanschluss": "89e16100-af32-11f0-8c65-ad6e96050d95",
+    "e.2": "8a4aaa20-af32-11f0-85e8-b36b10aa3dc4",
+    "e.3": "8a3a5670-af32-11f0-b9d4-0f8028f45c3f",
+    "zaehlermeldung": "c299a480-af32-11f0-b625-7d042aff62ed",
+    "fertigmeldung": "bde54430-af32-11f0-8266-2305e8c26a79",
+    "e.8": "8a45a110-af32-11f0-b064-0d60f38f56ba",
+}
+"""Prozess → epilot-Journey-ID (Stand 12/2026, aus den Workflows der Vorgänge)."""
+
+
+def bundled_spec(process: str) -> dict[str, Any] | None:
+    path = resources.files("vnbportal.operators.estw.journeys") / "specs" / f"{process}.json"
+    if not path.is_file():
+        return None
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def open_tasks(workflow_data: Any) -> list[dict[str, Any]]:
@@ -70,15 +92,7 @@ def render_tasks(vorgang: str, tasks: list[dict[str, Any]]) -> str:
 class EstwOperator(Operator):
     name: ClassVar[str] = "estw"
     title: ClassVar[str] = "ESTW – Erlanger Stadtwerke (Installateurportal, epilot)"
-    processes: ClassVar[tuple[str, ...]] = (
-        "anmeldung",
-        "netzanschluss",
-        "e.2",
-        "e.3",
-        "zaehlermeldung",
-        "fertigmeldung",
-        "e.8",
-    )
+    processes: ClassVar[tuple[str, ...]] = tuple(JOURNEYS)
 
     # --- Zugang ---------------------------------------------------------------------
     def _store(self, ctx: Context) -> TokenStore:
@@ -152,3 +166,59 @@ class EstwOperator(Operator):
         with self._client(ctx) as client:
             data = client.list_documents()
         return Result(data=data, text=format_result(data))
+
+    # --- Templates und Prüfung ---------------------------------------------------------------
+    def load_spec(self, ctx: Context, process: str) -> tuple[dict[str, Any], str]:
+        """Feldbeschreibung des Prozesses: live aus der Journey-Konfiguration, wenn eingeloggt,
+        sonst die zuletzt live geholte (Cache) oder die gebündelte Fassung."""
+        journey_id = JOURNEYS.get(process)
+        if journey_id is None:
+            raise NotSupportedError(f"estw: Prozess {process} unbekannt")
+        cache = ctx.cache_dir / "journeys" / f"{process}.json"
+        live_error = None
+        if self._store(ctx).load() is not None:
+            try:
+                with self._client(ctx) as client:
+                    spec = extract_spec(client.get_journey_config(journey_id))
+                cache.parent.mkdir(parents=True, exist_ok=True)
+                cache.write_text(json.dumps(spec, ensure_ascii=False))
+                return spec, "live aus der epilot-Journey-Konfiguration"
+            except VnbportalError as exc:
+                live_error = exc
+        note = f" (live nicht möglich: {live_error})" if live_error else ""
+        if cache.exists():
+            stamp = datetime.fromtimestamp(cache.stat().st_mtime).strftime("%Y-%m-%d %H:%M")
+            return json.loads(cache.read_text()), f"Cache vom {stamp}{note}"
+        spec = bundled_spec(process)
+        if spec is not None:
+            return spec, f"gebündeltes Schema{note}"
+        raise NotSupportedError(
+            f"estw: Für {process} gibt es kein gebündeltes Schema. Erst 'vnbportal estw login', "
+            f"dann wird es live aus der Journey-Konfiguration erzeugt{note}."
+        )
+
+    def template(self, ctx: Context, process: str) -> Result:
+        spec, source = self.load_spec(ctx, process)
+        data = build_template(spec, operator=self.name, process=process, source=source, example_vorgang="ESTW-1234")
+        return Result(data=data)
+
+    def schema(self, ctx: Context, process: str) -> Result:
+        spec, source = self.load_spec(ctx, process)
+        return Result(data={"quelle": source, **spec})
+
+    def submit(self, ctx, process, vorgang, data, *, dry_run, capture, confirm) -> Result:
+        spec, source = self.load_spec(ctx, process)
+        current = str(data.get("vorgang") or "")
+        if vorgang and (not current or current.startswith("<")):
+            data = {**data, "vorgang": vorgang}
+        require_valid(data, spec)
+        if capture is not None:
+            capture.write_json({"prozess": process, "quelle": source, "eingabe": data}, step="eingabe")
+        if not dry_run:
+            raise NotSupportedError("estw: Absenden ist noch nicht implementiert, nur die Prüfung (Dry-Run)")
+        filled = sum(len(v) for k, v in data.items() if isinstance(v, dict) and k != "_meta")
+        text = (
+            f"Dry-Run {self.name} {process} {data['vorgang']}: Eingaben gültig ({filled} Felder, Schema: {source}). "
+            "Nichts gesendet."
+        )
+        return Result(data={"dry_run": True, "gueltig": True, "felder": filled}, text=text)
