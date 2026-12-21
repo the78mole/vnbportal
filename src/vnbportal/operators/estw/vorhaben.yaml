@@ -1,0 +1,57 @@
+# Vorhaben bei ESTW für `vnbportal estw plan`. Bausteine (Daten, Punkte): vnbportal/vorhaben/bausteine.yaml.
+# prozesse: Reihenfolge im Portal; `nach` = Voraussetzung, `wann` = Hinweis, `optional` = nur in manchen Fällen.
+
+pv:
+  titel: PV-Anlage ohne Speicher
+  daten: [kunde, bank, anlage, netzanschluss, zaehler, pv, wechselrichter, na_schutz, inbetriebnahme, mastr]
+  punkte: [zustaendigkeit, vollmacht, uebersichtsschaltplan, lageplan, einweisung, ablage]
+  prozesse:
+    - {prozess: anmeldung, wann: "Projektstart, Journey „EZA & VBA“"}
+    - {prozess: netzanschluss, nach: [anmeldung], wann: nach der Anschlusszusage}
+    - {prozess: e.2, nach: [anmeldung], wann: nach der Anschlusszusage}
+    - {prozess: zaehlermeldung, nach: [e.2], wann: "IBS-Workflow, nach Fertigstellung; Wunschtermin frühestens +1 Woche, Mo–Fr"}
+    - {prozess: e.8, nach: [e.2], wann: "IBS-Workflow, nach der Inbetriebsetzung"}
+  hinweise:
+    - Erst nach der Anschlusszusage (6 Monate gültig) schaltet ESTW Netzanschluss und E.2 frei.
+    - Für „Sammeln aller Daten & Dokumente“ braucht ESTW die Bankverbindung des Kunden.
+
+pv-speicher:
+  titel: PV-Anlage mit Speicher
+  daten: [kunde, bank, anlage, netzanschluss, zaehler, pv, wechselrichter, speicher, na_schutz, inbetriebnahme, mastr]
+  punkte: [zustaendigkeit, vollmacht, uebersichtsschaltplan, lageplan, einweisung, ablage]
+  prozesse:
+    - {prozess: anmeldung, wann: "Projektstart, Journey „EZA & VBA“"}
+    - {prozess: netzanschluss, nach: [anmeldung], wann: nach der Anschlusszusage}
+    - {prozess: e.2, nach: [anmeldung], wann: nach der Anschlusszusage}
+    - {prozess: e.3, nach: [anmeldung], wann: nach der Anschlusszusage}
+    - {prozess: zaehlermeldung, nach: [e.2, e.3], wann: "IBS-Workflow, nach Fertigstellung; Wunschtermin frühestens +1 Woche, Mo–Fr"}
+    - {prozess: e.8, nach: [e.2, e.3], wann: "IBS-Workflow, nach der Inbetriebsetzung"}
+  hinweise:
+    - Erst nach der Anschlusszusage (6 Monate gültig) schaltet ESTW Netzanschluss, E.2 und E.3 frei.
+    - Für „Sammeln aller Daten & Dokumente“ braucht ESTW die Bankverbindung des Kunden.
+
+speicher:
+  titel: Speicher nachrüsten (PV vorhanden)
+  daten: [kunde, anlage, zaehler, speicher, na_schutz, inbetriebnahme, mastr]
+  punkte: [zustaendigkeit, vollmacht, uebersichtsschaltplan, einweisung, ablage]
+  prozesse:
+    - {prozess: anmeldung, wann: "Projektstart, Journey „EZA & VBA“"}
+    - {prozess: e.3, nach: [anmeldung], wann: nach der Anschlusszusage}
+    - {prozess: zaehlermeldung, nach: [e.3], optional: true, wann: nur wenn ESTW sie im IBS-Workflow verlangt}
+    - {prozess: e.8, nach: [e.3], wann: "IBS-Workflow, nach der Inbetriebsetzung"}
+
+wallbox:
+  titel: Wallbox (steuerbare Verbrauchseinrichtung, §14a)
+  daten: [kunde, anlage, netzanschluss, zaehler, verbraucher, inbetriebnahme]
+  punkte: [zustaendigkeit, vollmacht, uebersichtsschaltplan, einweisung, ablage]
+  prozesse: &verbraucher_prozesse
+    - {prozess: anmeldung, wann: "Projektstart, Journey „EZA & VBA“"}
+    - {prozess: netzanschluss, nach: [anmeldung], wann: nach der Anschlusszusage}
+    - {prozess: zaehlermeldung, nach: [netzanschluss], optional: true, wann: "nur bei neuem/zusätzlichem Zähler (z. B. Modul 2)"}
+    - {prozess: fertigmeldung, nach: [netzanschluss], optional: true, wann: nur wenn ESTW sie im IBS-Workflow verlangt}
+
+waermepumpe:
+  titel: Wärmepumpe (steuerbare Verbrauchseinrichtung, §14a)
+  daten: [kunde, anlage, netzanschluss, zaehler, verbraucher, inbetriebnahme]
+  punkte: [zustaendigkeit, vollmacht, uebersichtsschaltplan, einweisung, ablage]
+  prozesse: *verbraucher_prozesse

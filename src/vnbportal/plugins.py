@@ -92,6 +92,10 @@ class Operator:
         """JSON mit Platzhaltern für alle Felder des Prozesses (Eingabe für `submit -f`)."""
         raise NotSupportedError(f"{self.name}: kein Template für {process}")
 
+    def vorhaben(self) -> dict[str, Any]:
+        """Vorhaben für `plan` (Kürzel → Definition), meist per `vnbportal.plan.load_vorhaben` aus YAML."""
+        raise NotSupportedError(f"{self.name}: noch keine Vorhaben-Checklisten")
+
     def submit(
         self,
         ctx: Context,

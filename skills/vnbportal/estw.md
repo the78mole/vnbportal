@@ -19,6 +19,8 @@ vnbportal estw requests                 # alle Vorgänge mit Aufgaben-Checkliste
 vnbportal estw show ESTW-0000 -w        # Workflow mit Schritten und Zuständigkeit
 vnbportal estw tasks ESTW-0000          # offene Aufgaben, mit/ohne Journey
 vnbportal estw documents                # Dokumente (z. B. Anschlusszusage), Download-URL ~15 min gültig
+vnbportal estw plan                     # Vorhaben: pv, pv-speicher, speicher, wallbox, waermepumpe
+vnbportal estw plan pv-speicher         # Checkliste ./vnbportal.json
 ```
 
 Zugangsdaten: `operators.estw.username`/`password` in der Konfiguration, alternativ

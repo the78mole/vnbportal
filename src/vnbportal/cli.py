@@ -12,6 +12,11 @@
     vnbportal -n estw -p E.8 -t [-o e8.json]           # Kurzform für template
     vnbportal -n bayernwerk -p e.8 --recording-prompt  # Prompt für eine Aufnahme
     vnbportal estw submit e.8 ESTW-1234 -f e8.yaml [--capture DIR] [--senden]
+    vnbportal plan                                     # Vorhaben aller Module
+    vnbportal estw plan                                # Vorhaben von ESTW
+    vnbportal estw plan pv-speicher [-o datei] [--force]  # Checkliste ./vnbportal.json
+    vnbportal -n estw -v pv-speicher                   # Kurzform für plan
+    vnbportal check [datei] [--phase vor-ort]          # offene Punkte und fehlende Angaben
 
 `-j/--json` und `--config` stehen vor dem Kommando. Gibt es für Netzbetreiber oder Prozess
 kein Template, gibt `template` einen Recording-Prompt aus (Exit-Code 3). `submit` ist standardmäßig ein Dry-Run;
@@ -29,6 +34,7 @@ from typing import Any
 import yaml
 
 from vnbportal import __version__
+from vnbportal import plan as planning
 from vnbportal.capture import Capture
 from vnbportal.config import Config
 from vnbportal.exceptions import NotSupportedError, VnbportalError
@@ -138,6 +144,10 @@ def _add_operator_parser(sub: argparse._SubParsersAction, name: str, help_text: 
     q.add_argument("process")
     q.add_argument("-o", "--output", help="In Datei schreiben statt auf stdout")
     q.add_argument("--recording-prompt", action="store_true", help="Recording-Prompt statt Template ausgeben")
+    q = ops.add_parser("plan", help="Checkliste für ein Vorhaben anlegen (ohne Vorhaben: Liste)")
+    q.add_argument("vorhaben", nargs="?", help="z. B. pv-speicher; leer zeigt alle Vorhaben")
+    q.add_argument("-o", "--output", help=f"Zieldatei (Standard ./{planning.DEFAULT_FILE})")
+    q.add_argument("--force", action="store_true", help="Vorhandene Datei überschreiben")
     q = ops.add_parser("schema", help="Eingabe-Schema eines Prozesses ausgeben")
     q.add_argument("process", help=f"Prozess ({', '.join(PROCESSES)})")
     q = ops.add_parser("submit", help="Prozess einreichen (Standard: Dry-Run)")
@@ -161,8 +171,16 @@ def build_parser(operator_names: dict[str, str]) -> argparse.ArgumentParser:
     short.add_argument("-t", "--template", action="store_true", help="Template (JSON mit Platzhaltern) ausgeben")
     short.add_argument("-o", "--output", help="Template in Datei schreiben")
     short.add_argument("--recording-prompt", action="store_true", help="Recording-Prompt ausgeben")
+    short.add_argument(
+        "-v", "--vorhaben", nargs="?", const="", help="Checkliste für ein Vorhaben anlegen (leer: Liste)"
+    )
+    short.add_argument("--force", action="store_true", help="Vorhandene Checkliste überschreiben")
     sub = parser.add_subparsers(dest="command")
     sub.add_parser("operators", help="Installierte Netzbetreiber-Module auflisten")
+    sub.add_parser("plan", help="Vorhaben aller Module auflisten")
+    c = sub.add_parser("check", help="Stand einer Vorhaben-Checkliste anzeigen")
+    c.add_argument("file", nargs="?", default=planning.DEFAULT_FILE, help=f"Standard ./{planning.DEFAULT_FILE}")
+    c.add_argument("--phase", choices=list(planning.PHASES), help="Nur eine Phase zeigen")
     c = sub.add_parser("config", help="Konfiguration anzeigen")
     c.add_argument("action", choices=["show", "path"])
     for name, help_text in operator_names.items():
@@ -200,14 +218,69 @@ def template_or_prompt(
     return 0 if force_prompt and not reason else EXIT_NO_TEMPLATE
 
 
+def plan_command(
+    nb: str, vorhaben: str | None, *, output: str | None, force: bool, as_json: bool, entry_points: dict
+) -> int:
+    """Vorhaben auflisten oder Checkliste schreiben. Unbekanntes Modul/Vorhaben: Exit-Code 3."""
+    if nb not in entry_points:
+        print(
+            f"Für {nb} gibt es noch kein Modul. Recording-Prompt: vnbportal -n {nb} -p anmeldung --recording-prompt",
+            file=sys.stderr,
+        )
+        return EXIT_NO_TEMPLATE
+    operator = load_operator(entry_points[nb])
+    definitions = operator.vorhaben()
+    if not vorhaben:
+        if as_json:
+            print(json.dumps(definitions, indent=2, ensure_ascii=False))
+        else:
+            print(planning.render_vorhaben(nb, definitions))
+        return 0
+    if vorhaben not in definitions:
+        print(f"{nb} kennt das Vorhaben {vorhaben!r} nicht. Bekannt:", file=sys.stderr)
+        print(planning.render_vorhaben(nb, definitions), file=sys.stderr)
+        return EXIT_NO_TEMPLATE
+    result = planning.build_plan(nb, vorhaben, definitions[vorhaben], bausteine=planning.load_bausteine())
+    path = Path(output or planning.DEFAULT_FILE)
+    planning.write_plan(path, result, force=force)
+    fields = sum(len(group) for group in result["daten"].values())
+    print(f"Checkliste geschrieben: {path} ({len(result['checkliste'])} Punkte, {fields} Angaben)")
+    return 0
+
+
+def list_all_vorhaben(entry_points: dict, *, as_json: bool) -> int:
+    collected: dict[str, Any] = {}
+    for name, ep in entry_points.items():
+        try:
+            collected[name] = load_operator(ep).vorhaben()
+        except NotSupportedError:
+            continue
+    if as_json:
+        print(json.dumps(collected, indent=2, ensure_ascii=False))
+    elif not collected:
+        print("Kein installiertes Modul kennt Vorhaben.")
+    else:
+        print("\n".join(planning.render_vorhaben(name, defs) for name, defs in collected.items()))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     entry_points = available_operators()
     parser = build_parser({name: f"Netzbetreiber {name}" for name in entry_points})
     args = parser.parse_args(argv)
     try:
+        if args.command is None and args.nb and args.vorhaben is not None:
+            return plan_command(
+                args.nb,
+                args.vorhaben,
+                output=args.output,
+                force=args.force,
+                as_json=args.json,
+                entry_points=entry_points,
+            )
         if args.command is None:
             if not (args.nb and args.prozess and (args.template or args.recording_prompt)):
-                parser.error("Kommando fehlt (oder Kurzform -n <nb> -p <prozess> -t)")
+                parser.error("Kommando fehlt (oder Kurzform -n <nb> -p <prozess> -t bzw. -n <nb> -v <vorhaben>)")
             config = Config.load(args.config)
             return template_or_prompt(
                 args.nb,
@@ -226,6 +299,21 @@ def main(argv: list[str] | None = None) -> int:
                     f"{name}\tTransport: {operator.transport}\tLogin: {operator.login_mode}\t{', '.join(operator.processes)}\t{ep.value}"
                 )
             return 0
+        if args.command == "plan":
+            return list_all_vorhaben(entry_points, as_json=args.json)
+        if args.command == "check":
+            result = planning.check_plan(planning.read_plan(Path(args.file)), phase=args.phase)
+            _emit(args, Result(data=result, text=planning.render_check(result)))
+            return 0
+        if getattr(args, "op_command", None) == "plan":
+            return plan_command(
+                args.operator,
+                args.vorhaben,
+                output=args.output,
+                force=args.force,
+                as_json=args.json,
+                entry_points=entry_points,
+            )
         config = Config.load(args.config)
         if args.command == "config":
             if args.action == "path":

@@ -124,6 +124,28 @@ Mensch, Mitschnitt per Fetch/XHR-Hook bzw. `read_network_requests`, Screenshots 
 dem Namensschema, nie absenden ohne Freigabe, Mitschnitte nur lokal und geschwärzt. Ergebnis:
 Modul, Feldbeschreibung, Template, Doku, anonymisierte Tests.
 
+## Vorhaben-Checklisten (`plan`, `check`)
+
+Ein **Vorhaben** liegt eine Ebene über den Prozessen: „PV mit Speicher bei ESTW“ heißt
+Anmeldung → Netzanschluss → E.2 → E.3 → Zählermeldung → E.8, dazu Fotos, Messwerte,
+Datenblätter und Kundendaten.
+
+- `vnbportal/vorhaben/bausteine.yaml` (Kern, netzbetreiber-neutral): **Datengruppen** (`kunde`,
+  `bank`, `zaehler`, `pv`, `wechselrichter`, `speicher`, `na_schutz`, `verbraucher`, …) mit
+  Feldern (Label, Typ, Einheit, Auswahl, Pflicht) und **Punkte** (Phase, Text, gelieferte
+  Felder). Jede Gruppe bringt ihre Punkte mit (z. B. `zaehler` → Foto Zählerschrank, Zählerstand).
+- `operators/<nb>/vorhaben.yaml` (Modul): je Vorhaben Titel, Datengruppen, zusätzliche Punkte,
+  Portal-Prozesse mit `nach` (Voraussetzung), `wann` und `optional`, Hinweise. Das Modul gibt
+  sie über `Operator.vorhaben()` heraus; `vnbportal.plan.load_vorhaben` prüft beim Laden, dass
+  alle Gruppen, Punkte und Prozesse existieren.
+- `plan` schreibt `vnbportal.json` (`_meta`, `vorgang`, `hinweise`, `checkliste`, `daten`).
+  Platzhalter haben dasselbe Format wie in den Templates (`<Pflicht: … (…)>`). `check` wertet aus:
+  offene Punkte je Phase, fehlende Angaben je Punkt, Prozesse, die noch auf andere warten,
+  fehlende Pflichtangaben.
+- Nächster Schritt: `submit` liest die Angaben aus `daten` und bildet sie über ein Mapping im
+  Modul auf die Felder der Journey ab, damit vor Ort Erfasstes nicht noch einmal je Formular
+  eingetragen werden muss.
+
 ## Transport und Login je Modul
 
 | Einstellung | Werte | Bedeutung |

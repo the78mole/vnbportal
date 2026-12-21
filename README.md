@@ -38,6 +38,9 @@ vnbportal estw documents
 vnbportal -n estw -p E.8 -t -o e8.json       # Template: JSON mit Platzhaltern für alle Felder
 vnbportal estw template e.8                  # dasselbe als Unterbefehl
 vnbportal estw submit e.8 ESTW-0000 -f e8.json --capture ~/Kunden/{vorgang}/portal   # Dry-Run: prüft die Eingaben
+vnbportal plan                               # Vorhaben aller Module (pv, pv-speicher, wallbox, …)
+vnbportal -n estw -v pv-speicher             # Checkliste ./vnbportal.json für ein Vorhaben anlegen
+vnbportal check [--phase vor-ort]            # offene Punkte und fehlende Angaben
 vnbportal -j estw requests                   # JSON statt Text
 ```
 
@@ -58,6 +61,18 @@ Gibt es für Netzbetreiber oder Prozess noch kein Modul bzw. Template, gibt der 
 einen **Recording-Prompt** aus (Exit-Code 3): eine Anleitung für Claude, den Prozess einmal mit
 Mitschnitt im Portal durchzuspielen und daraus ein Modul zu bauen. Mit `--recording-prompt`
 lässt er sich auch für vorhandene Module erzwingen.
+
+### Vorhaben-Checklisten
+
+`vnbportal <nb> plan <vorhaben>` (Kurzform `vnbportal -n <nb> -v <vorhaben>`) schreibt im
+aktuellen Ordner, also in der Projektakte des Kunden, eine `vnbportal.json`. Sie enthält eine
+Checkliste in den Phasen *vorbereiten*, *vor Ort*, *Unterlagen*, *Portal* und *Abschluss*
+sowie unter `daten` alle benötigten Angaben als Platzhalter, je Wert nur einmal und
+portalneutral (Zählernummer, Wechselrichter, Speicher, Bankverbindung, …). Die Portal-Punkte
+folgen der Reihenfolge des Netzbetreibers, mit Abhängigkeiten. `plan` ohne Vorhaben listet die
+bekannten Vorhaben. `vnbportal check` zeigt, was noch offen ist und welche Angaben fehlen.
+Eine vorhandene Datei wird nur mit `--force` überschrieben. Die Datei enthält Kundendaten und
+gehört nicht in ein Repo.
 
 ### Transport und Login
 

@@ -41,15 +41,24 @@ vnbportal <nb> tasks [<Vorgang>]           # offene, uns zugewiesene Aufgaben
 vnbportal <nb> documents
 vnbportal -n <nb> -p <prozess> -t [-o datei.json]   # Template mit Platzhaltern
 vnbportal <nb> submit <prozess> <Vorgang> -f datei.json [--capture DIR] [--senden]
+vnbportal plan | vnbportal <nb> plan        # bekannte Vorhaben (pv, pv-speicher, speicher, wallbox, …)
+vnbportal -n <nb> -v <vorhaben>            # Checkliste ./vnbportal.json in der Projektakte anlegen
+vnbportal check [--phase vor-ort]          # offene Punkte, fehlende Angaben
 vnbportal -j …                             # JSON statt Text
 ```
+
+- **Vorhaben-Checkliste:** Zu Projektbeginn im Kundenordner `vnbportal -n <nb> -v <vorhaben>`
+  ausführen. Beim Ausfüllen nur Platzhalter unter `daten` ersetzen und erledigte Punkte auf
+  `"erledigt": true` setzen, dann mit `vnbportal check` prüfen. Die Datei enthält Kundendaten
+  und wird nie committet.
 
 - `submit` ist ohne `--senden` immer ein Dry-Run. Mit `--senden` fragt die CLI die
   Vorgangsnummer zur Bestätigung ab; ohne Terminal wird nie gesendet.
 - **Ablauf: Template holen → ausfüllen → `submit` als Dry-Run → Freigabe → `submit --senden`.**
   Beim Ausfüllen nur Platzhalter `<…>` ersetzen, Auswahlwerte exakt übernehmen, Zahlen mit
   Punkt, Datum `JJJJ-MM-TT`, Uploads als Dateipfade. Felder mit `nur falls …` nur ausfüllen,
-  wenn die Bedingung zutrifft, sonst löschen. Bestätigungen nie eintragen.
+  wenn die Bedingung zutrifft, sonst löschen. Schritte, die das Portal überspringt, auf `null`
+  setzen (fehlende Pflichtfelder sind sonst ein Fehler). Bestätigungen nie eintragen.
 - Gibt `template` statt JSON einen **Recording-Prompt** aus (Exit-Code 3), gibt es für den
   Netzbetreiber/Prozess noch kein Modul: dem Prompt folgen, um es zu bauen.
 - Prozess-Kürzel: `anmeldung`, `netzanschluss`, `e.1`–`e.8`, `zaehlermeldung`, `fertigmeldung`.

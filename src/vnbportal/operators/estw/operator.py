@@ -16,6 +16,7 @@ from vnbportal.operators.estw.client import EstwClient
 from vnbportal.operators.estw.formatting import flatten_requests, format_result, render_requests
 from vnbportal.operators.estw.journeys.fields import build_template, extract_spec, require_valid
 from vnbportal.operators.estw.tokens import TokenSet, TokenStore
+from vnbportal.plan import load_vorhaben
 from vnbportal.plugins import Confirm, Context, Operator, Result
 
 USERNAME_ALIASES = ("ESTW_EMAIL",)
@@ -167,6 +168,10 @@ class EstwOperator(Operator):
         with self._client(ctx) as client:
             data = client.list_documents()
         return Result(data=data, text=format_result(data))
+
+    # --- Vorhaben ----------------------------------------------------------------------
+    def vorhaben(self) -> dict[str, Any]:
+        return load_vorhaben("vnbportal.operators.estw", processes=self.processes)
 
     # --- Templates und Prüfung ---------------------------------------------------------------
     def load_spec(self, ctx: Context, process: str) -> tuple[dict[str, Any], str]:

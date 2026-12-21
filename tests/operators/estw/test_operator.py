@@ -151,9 +151,9 @@ def test_submit_rejects_conflicting_vorgang(ctx):
     data = {**_all_skipped("e.8"), "vorgang": "ESTW-1234"}
     with pytest.raises(VnbportalError, match="widersprüchlich"):
         EstwOperator().submit(ctx, "e.8", "ESTW-1235", data, dry_run=True, capture=None, confirm=None)
-    assert EstwOperator().submit(ctx, "e.8", "ESTW-1234", data, dry_run=True, capture=None, confirm=None).data[
-        "gueltig"
-    ]
+    assert (
+        EstwOperator().submit(ctx, "e.8", "ESTW-1234", data, dry_run=True, capture=None, confirm=None).data["gueltig"]
+    )
 
 
 def test_login_without_credentials_noninteractive(ctx):
